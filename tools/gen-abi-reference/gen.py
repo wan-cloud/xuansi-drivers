@@ -275,6 +275,16 @@ def render_md(ref: dict) -> str:
         L.append(f"| `bench.{name}` | {', '.join(f'`{o}`' for o in ops)} |")
     L.append("")
 
+    if "ops" in bs:
+        L.append("Per-op signatures and semantics (`ops`):")
+        L.append("")
+        for fam_name, entries in bs["ops"].items():
+            if fam_name.startswith("_"):
+                continue
+            for e in entries:
+                L.append(f"- `{e['sig']}` — {e['semantics']}")
+        L.append("")
+
     ck = s["caps_keys"]
     L.append("## caps_keys")
     L.append("")
