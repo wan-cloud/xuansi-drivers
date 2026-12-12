@@ -20,7 +20,7 @@
  * module with the host toolchain against a stub host. The wasm32 build
  * is unchanged.
  *
- * abi=2 (B12-T3 camera migration): the i2c x4 + cam x5 block below
+ * abi=2 (I2C and camera host imports): the i2c x4 + cam x5 block below
  * mirrors the module-ABI native namespace revision (espressif-
  * independent; see the README "Module ABI" section) under the same
  * mechanical conventions as above. The host load gate accepts abi in
@@ -29,13 +29,13 @@
  * down are the retired abi=1 names, kept only so historical modules
  * still compile.
  *
- * B15 RECARVE (ruled 2026-11-11): the ABI number is 1 AGAIN — a clean
- * recarve; the old abi=1/abi=2 values are retired with fw 0.5.0 (the
- * wave-2 load gate still accepts {1,2}). The recarved 1 = this whole
+ * ABI 1 revision (ruled 2026-11-11): the ABI number is 1 AGAIN — a clean
+ * renumbering; the old abi=1/abi=2 values are retired with fw 0.5.0 (the
+ * pre-0.5.0 load gate still accepts {1,2}). The renumbered 1 = this whole
  * unified table (the abi=2 additions included, the retired camera
  * names gone) + the initial==max linear-memory freeze (build.sh --next
  * pins the pair; the fw loader refuses initial != max shapes with the
- * bytes in the refusal). From the recarve on the version axis is
+ * bytes in the refusal). From the renumbering on the version axis is
  * single: module ABI and bench api_version are the SAME axis
  * (master ruling 2026-11-17: api_version pulled up to 2 alongside the
  * ABI 2 trigger-face ratification — the --@api driver gate requires 2
@@ -81,7 +81,7 @@ extern void xuansi_gpio_get(uint32_t pin, uint32_t *out);
  * must be LEGAL pins 0..47 — the v1 engine's pins_valid wants that on
  * all three bus pins, so the frozen doc's "mosi/miso=-1 = absent"
  * convention is NOT actually accepted (rc=-3 "pin banned/invalid/
- * duplicate"; the on-board B10-T6 conflict vector hit it): pass a
+ * duplicate"; an on-board pin-conflict vector hit it): pass a
  * legal UNWIRED pin instead (st7789 uses 14); -1 semantics deferred
  * to abi=2. no_cs!=0 -> CS-less, no_cs=0 is REFUSED on abi=1 — the CS
  * bus is an abi=2 addition). Status 0 is written to *out (non-zero
@@ -100,7 +100,7 @@ extern void xuansi_spi_xfer(uint32_t *out, uint32_t slot, uint32_t wbuf_off,
                             uint32_t wlen, uint32_t rbuf_off, uint32_t rcap);
 #define spi_xfer xuansi_spi_xfer
 
-/* ---- abi=2 additions: i2c x4 + cam x5 (B12-T3 camera migration;
+/* ---- abi=2 additions: i2c x4 + cam x5 (I2C and camera host imports;
  * the module-ABI native namespace revision — host load gate accepts
  * abi in {1,2}; camera_frame_get/camera_info below are the RETIRED
  * abi=1 names — new modules use the cam family) ---- */
@@ -200,12 +200,12 @@ XUANSI_IMPORT("xuansi", "stream_send")
 extern void xuansi_stream_send(uint32_t *out, uint32_t buf_off, uint32_t len);
 #define stream_send xuansi_stream_send
 
-/* ABI 2 addition (LA wave D, 2026-11-17) — the trigger face.
- * ABI 2 = the whole recarved ABI 1 table above PLUS this one host
+/* ABI 2 addition (logic-analyzer trigger, 2026-11-17) — the trigger face.
+ * ABI 2 = the whole renumbered ABI 1 table above PLUS this one host
  * function and the trigger-module callback convention. The load gate
  * accepts abi in {1,2}; an ABI 1 module never imports la_window_get
- * and is unaffected. Number reuse note: the pre-recarve abi=2 (B12-T3
- * camera migration era) had exactly this table minus this function —
+ * and is unaffected. Number reuse note: the pre-renumbering abi=2 (the
+ * I2C and camera host imports) had exactly this table minus this function —
  * surviving old-2 artifacts are a semantic subset of ABI 2 and load
  * unchanged. api_version = 2 (master ruling 2026-11-17, the axis
  * alignment riding this ABI 2 ratification: the bench Lua face is

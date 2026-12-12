@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gen.py — the xuansi ABI reference generator (B15 W2-T3, spec §4.14).
+"""gen.py — the xuansi ABI reference generator.
 
 Single-source generation, no hand-written drift:
 
@@ -107,9 +107,9 @@ def sha256_text(s: str) -> str:
 
 def build(header_text: str, sidecar: dict):
     symbols = parse_header(header_text)
-    # the "eight Lua boundary conditions" claim (spec §4.14) is a count
-    # the seat copy repeats — hold it mechanically so a ninth rule or a
-    # lost one cannot slip through as a silent doc drift.
+    # the "eight Lua boundary conditions" claim (the ABI contract) is a
+    # count this reference repeats — hold it mechanically so a ninth
+    # rule or a lost one cannot slip through as a silent doc drift.
     if len(sidecar["lua_boundaries"]) != 8:
         raise SystemExit(f"sidecar.lua_boundaries: expected the EIGHT "
                          f"boundary conditions, got "
@@ -251,7 +251,7 @@ def render_md(ref: dict) -> str:
     L.append("## lua_boundaries")
     L.append("")
     L.append("The eight boundary conditions that are learned by refusal "
-             "unless written down (spec §4.14):")
+             "unless written down in the ABI contract:")
     L.append("")
     L.append("| # | rule | detail |")
     L.append("|---|------|--------|")
