@@ -148,7 +148,7 @@ extern void xuansi_cam_xclk(uint32_t *out, uint32_t hz);
 /* Parallel capture stream start: claims the 11 DVP pins + LCD_CAM +
  * GDMA + the PSRAM frame buffer (geometry decided by the module
  * profile; if XCLK is not held it auto-starts the clock at the
- * remembered hz). This wave's only pixfmt is 0=RGB565 (anything else
+ * remembered hz). The only pixel format is 0=RGB565 (anything else
  * raises). Below the conn floor = full rollback + raise. Status 0 is
  * written to *out. */
 XUANSI_IMPORT("xuansi", "cam_start")
