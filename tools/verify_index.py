@@ -105,10 +105,18 @@ def main() -> int:
                 print(f"FAIL doc  {doc_rel}: pinned in the index, "
                       f"missing from the committed tree", file=sys.stderr)
                 fails += 1
+            elif not all(k in mod for k in ("doc_url", "doc_sha256",
+                                            "doc_bytes")):
+                # a partial pin cannot be compared: regen-index.py always
+                # writes all three, so this is a broken index, not a drift
+                print(f"FAIL doc  {doc_rel}: the index doc pin is incomplete "
+                      f"(doc_url, doc_sha256 and doc_bytes go together)",
+                      file=sys.stderr)
+                fails += 1
             else:
                 h = sha256(doc_path)
-                ok = (h == mod.get("doc_sha256")
-                      and doc_path.stat().st_size == mod.get("doc_bytes"))
+                ok = (h == mod["doc_sha256"]
+                      and doc_path.stat().st_size == mod["doc_bytes"])
                 if ok:
                     print(f"OK   doc  {doc_rel}: {h} "
                           f"({doc_path.stat().st_size}B)")
