@@ -36,7 +36,8 @@ MAX_BYTES = 2 * 1024 * 1024
 # Concatenated so the banned spellings never appear verbatim here.
 TOKENS = ("ru" + "ling", "ru" + "led")
 PATTERN = re.compile(
-    r"\b(" + TOKENS[0] + r"s?|" + TOKENS[1] + r")\b", re.IGNORECASE
+    r"\b(" + TOKENS[0] + r"s?|" + TOKENS[1] + r")\b",
+    re.IGNORECASE | re.ASCII,
 )
 
 
