@@ -2,15 +2,16 @@
 """verify_vocab.py — public-repo vocabulary guard.
 
 This repository is public, so governance vocabulary must stay out of
-the tracked text entirely: neither banned token may appear as a whole
-word (any case) anywhere in the tree. The two tokens are assembled by
+the tracked text entirely: neither banned token — nor the plural of
+the first — may appear as a whole word (any case) anywhere in the
+tree. The two tokens are assembled by
 string concatenation below, so this guard never contains them
 literally and cannot trip on its own source.
 
 Every regular file is scanned as UTF-8 text (errors="replace"),
 case-insensitively, at whole-word granularity; binary files (any NUL
-byte) and files over 2 MiB are skipped, as are the .git and
-.worktrees trees and this guard itself.
+byte), files over 2 MiB and anything that is not a regular file are
+skipped, as are the .git and .worktrees trees and this guard itself.
 
 Exit codes: 0 = clean, 1 = hits found, 2 = tool error.
 """
@@ -23,7 +24,7 @@ MAX_BYTES = 2 * 1024 * 1024
 # Concatenated so the banned spellings never appear verbatim here.
 TOKENS = ("ru" + "ling", "ru" + "led")
 PATTERN = re.compile(
-    r"\b(" + TOKENS[0] + r"|" + TOKENS[1] + r")\b", re.IGNORECASE
+    r"\b(" + TOKENS[0] + r"s?|" + TOKENS[1] + r")\b", re.IGNORECASE
 )
 
 
@@ -38,6 +39,8 @@ def scan(root: str, guard: str) -> int:
             path = os.path.join(dirpath, name)
             if os.path.abspath(path) == guard:
                 continue
+            if not os.path.isfile(path):
+                continue  # FIFOs, sockets, dangling links: not tracked text
             if os.path.getsize(path) > MAX_BYTES:
                 continue
             with open(path, "rb") as f:
