@@ -30,7 +30,7 @@
 
 #include "st7789.c"    /* unity build: the module under test */
 
-/* fix1 seam guard (same as test_ledwatch.c) */
+/* args-slot seam guard (same as test_ledwatch.c) */
 #ifndef ARGS_SLOT_SZ
 #define ARGS_SLOT_SZ 128
 #endif
@@ -488,7 +488,7 @@ int main(void)
         uint32_t o1 = xuansi_alloc(64);
         uint32_t o2 = xuansi_alloc(64);
         check(o1 != 0 && o1 == o2,
-              "T01c small allocs reuse the args slot (§3.1)", NULL);
+              "T01c small allocs reuse the args slot", NULL);
         uint32_t b1 = xuansi_alloc(2048);
         uint32_t b2 = xuansi_alloc(2048);
         check(b1 != 0 && b2 != 0 && b1 != b2,
@@ -868,7 +868,7 @@ int main(void)
         check(ok, "T13c re-init restores the draw path", "");
     }
 
-    /* ================= T14 spi slot conflict (Review Focus #4) ======
+    /* ================= T14 spi slot conflict =================
      * the native face of the board vector: slot held by another owner
      * -> the host refusal raises through init as class=rt */
     {
@@ -882,7 +882,7 @@ int main(void)
               "T14b init succeeds after the slot is released", "");
     }
 
-    /* ================= T15 args-slot budget (§3.1) =================
+    /* ================= T15 args-slot budget =================
      * 1000 cfg'd calls must not grow the bump arena (border pattern:
      * small SPI traffic, panel model absorbs the writes) */
     {
@@ -901,8 +901,8 @@ int main(void)
               "T15 1000 cfg'd init calls: alloc high-water stable", detail);
     }
 
-    /* ================= T16 external-frame composition (P3-T2) ====
-     * The B12-P1 T8 FINDING-B scenario, native leg: a full-frame
+    /* ================= T16 external-frame composition =================
+     * The overlap scenario, native leg: a full-frame
      * host-side xfer at the module-PUBLISHED floor (init's xfer_lo =
      * statics_end), then blit + consecutive calls — the overlap-free
      * window keeps every static (incl. the marshal buffer and the
@@ -922,7 +922,7 @@ int main(void)
         check(lo + 115200 <= 262144 && lo >= (long)LIN_STAGE_OFF + XFER_CAP,
               "T16b window arithmetic: floor above statics, span fits", detail);
 
-        /* the T8 composition: 115,200B checker at [lo, lo+115200) */
+        /* the composition: 115,200B checker at [lo, lo+115200) */
         uint8_t *fb2 = arena + lo;
         for (uint32_t i = 0; i < 57600; i++) {
             uint16_t px = (uint16_t)((i & 1) ? 0x0AA0 : 0xA0A0);
@@ -959,7 +959,7 @@ int main(void)
         r = call_int_fn(st_blit, 1, 8);
         ok = res_decode(r) == 0 && rstr("error")
           && strcmp(rstr("error"), "blit offset out of bounds") == 0;
-        check(ok, "T16e the historical off=8 (T8's clobber vector) refused", "");
+        check(ok, "T16e the historical off=8 (the clobber vector) refused", "");
         r = call_int_fn(st_blit, 1, lo - 1);
         ok = res_decode(r) == 0 && rstr("error")
           && strcmp(rstr("error"), "blit offset out of bounds") == 0;
@@ -970,7 +970,7 @@ int main(void)
         check(ok, "T16g ceiling 146944 still streams (span ends at 262144)", "");
     }
 
-    /* ================= T17 dirty-boot state gates (P3-T2) ==========
+    /* ================= T17 dirty-boot state gates =================
      * the board boots .bss with leftover PSRAM bytes; the init token
      * must not false-pass and the bump path must hand out heap_buf
      * addresses, not bare .rodata/fb offsets */
@@ -996,7 +996,7 @@ int main(void)
         check(a == LIN_HEAP_OFF + 8,
               "T17c bump path returns heap_buf+off (not bare offsets)", detail);
         uint32_t b = xuansi_alloc(64);
-        check(b == LIN_ARGS_OFF, "T17d small args still use the §3.1 slot", "");
+        check(b == LIN_ARGS_OFF, "T17d small args still use the args slot", "");
     }
 
     printf("---- test_st7789: %d checks, %d fail ----\n", checks, fails);

@@ -1,7 +1,7 @@
 #!/bin/sh
 # build.sh — build one or all driver modules (wasi-sdk -> wasm32; the
-# toolchain-v3 surgery wamrc -> xtensa AOT, a first-class deliverable
-# since P3-T12: .wasm + .aot are dual artifacts, both pinned in
+# toolchain-v3 surgery wamrc -> xtensa AOT, a first-class deliverable:
+# .wasm + .aot are dual artifacts, both pinned in
 # index.json files[] and each module's meta.json aot namespace).
 #
 # Toolchain pins (frozen; see README "Toolchain"):
@@ -23,13 +23,12 @@
 # Layout: src/<name>/<name>.c + src/<name>/VERSION ->
 #         modules/<name>/<ver>/<name>.{wasm,aot}
 #
-# The ONE lane (since the B15 W3-T2 wave-3 flip): every artifact is
-# recarved-ABI-1 shaped — initial == max linear memory (the ABI 1
-# freeze; the fw 0.5.0 loader refuses initial != max with the bytes
-# in the refusal). The pre-recarve era pinned --max-memory=1048576
-# (max > initial); those artifacts were purged from the tree and the
-# index in the same flip — git history keeps them, the loader
-# honestly refuses them, nothing silently falls back.
+# The ONE lane: every artifact is recarved-ABI-1 shaped — initial == max
+# linear memory (the ABI 1 freeze; the fw 0.5.0 loader refuses
+# initial != max with the bytes in the refusal). The pre-recarve era
+# pinned --max-memory=1048576 (max > initial); those artifacts were
+# purged from the tree and the index — git history keeps them, the
+# loader honestly refuses them, nothing silently falls back.
 set -e
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -61,7 +60,7 @@ init_mem_for() {  # per-module --initial-memory (64KB wasm pages)
                                   # (jpge codec module; VGA-capable static
                                   # layout, see src/jpge/jpge.c)
         trigpat)  echo 262144 ;;   # 4 pages: window buf 4K + heap 4K + stack
-                                  # (the ABI 2 trigger reference — LA wave D)
+                                  # (the ABI 2 trigger reference module)
         *)        echo 262144 ;;
     esac
 }
@@ -72,11 +71,11 @@ CFLAGS="--target=wasm32-wasi --sysroot=$SYSROOT -O2 -fno-jump-tables \
  -I src -Wall -Wextra -Wno-unused-parameter"
 
 # C++ module flags: the ONE sanctioned deviation from the frozen C flag
-# set (B12-P0 jpge — vendored C++ encoder core; the module uses no C++
-# runtime facility: no RTTI, no exceptions, no new/delete at runtime, no
-# global ctors — only classes/vtables, which are pure codegen, plus the
-# minimal operator new/delete shims the deleting-dtor symbol references
-# want at LINK time). -fvisibility=hidden keeps those shims and every
+# set (the vendored C++ encoder core, currently jpge — the module uses
+# no C++ runtime facility: no RTTI, no exceptions, no new/delete at
+# runtime, no global ctors — only classes/vtables, which are pure
+# codegen, plus the minimal operator new/delete shims the
+# deleting-dtor symbol references want at LINK time). -fvisibility=hidden keeps those shims and every
 # other C++-TU symbol out of the wasm export face (the module face comes
 # from the C TU's export_name attributes). Everything else mirrors
 # CFLAGS verbatim.
@@ -125,8 +124,8 @@ if [ "$1" = "--check" ]; then
     # Rebuild into a scratch dir and compare hashes against the committed
     # index.json (the files[] deliverables: .wasm AND the toolchain-v3
     # .aot) and *.meta.json (the aot namespace cross-check). The check
-    # rebuilds THE lane — the recarved ABI 1 (initial == max) shape the
-    # wave-3 republish committed; it verifies the published artifacts.
+    # rebuilds THE lane — the recarved ABI 1 (initial == max) shape —
+    # verifying the published artifacts.
     scratch="$(mktemp -d)"
     trap 'rm -rf "$scratch"' EXIT
     for n in $(all_names); do build_one "$n" "$scratch"; done

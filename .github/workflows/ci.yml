@@ -7,11 +7,11 @@ on:
 env:
   WASI_SDK_URL: https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-24/wasi-sdk-24.0-x86_64-linux.tar.gz
   WASI_SDK_SHA256: c6c38aab56e5de88adf6c1ebc9c3ae8da72f88ec2b656fb024eda8d4167a0bc5
-  # The toolchain-v3 SURGERY lineage (P3-T12): wamrc built from the
+  # The toolchain-v3 SURGERY lineage: wamrc built from the
   # wan-cloud WAMR fork against the wan-cloud llvm-project surgery
   # branch. The .aot deliverables in modules/ are products of exactly
-  # this toolchain (drivers CI run 42860347011); this workflow's
-  # parity legs rebuild them from the release asset and hard-compare.
+  # this toolchain; this workflow's parity legs rebuild them from the
+  # release asset and hard-compare.
   WAMR_FORK_COMMIT: 17036fa06e678a2bcbbda436c06b5aa3319486db   # wan-cloud/wasm-micro-runtime xuansi/base-2.4.0
   SURGERY_LLVM_COMMIT: cf84bd31d7729d3eaa67328e9f6b219b4256b176   # wan-cloud/llvm-project xuansi/a3-surgery
   TOOLCHAIN_ROOT: ${{ github.workspace }}/.toolchain
@@ -90,9 +90,9 @@ jobs:
           # the surgery banner gate: the xtensa default on this fork
           # wamrc must be surgery ON (the toolchain-v3.yml smoke gate's
           # twin; grep decides, the --target=help exit is swallowed).
-          # (probe module = gc2145 since the 2026-11-17 hello retirement)
+          # (probe module = gc2145)
           probe="$TOOLCHAIN_ROOT/surgery-probe.wasm"
-          cp modules/gc2145/2.0.0/gc2145.wasm "$probe"
+          cp "modules/gc2145/$(cat src/gc2145/VERSION)/gc2145.wasm" "$probe"
           "$TOOLCHAIN_ROOT/wamrc-install/wamrc" --target=xtensa --cpu=esp32s3 --size-level=3 \
             -o "$TOOLCHAIN_ROOT/surgery-probe.aot" "$probe" 2>&1 | tee "$TOOLCHAIN_ROOT/probe.log"
           grep -q "xuansi surgery mode: ON" "$TOOLCHAIN_ROOT/probe.log"
@@ -100,15 +100,15 @@ jobs:
           echo "wamrc asset tier: OK (fork source build skipped)"
 
       # Fork source tier (cache/asset miss only): build the SAME
-      # toolchain from the two fork pins (~40min LLVM, cached) — the
-      # t10-wamr recipe. NOT the upstream WAMR/espressif build of the
-      # toolchain-v2 era: that wamrc's containers are the stock lane
-      # and would not reproduce the committed .aot hashes.
+      # toolchain from the two fork pins (~40min LLVM, cached). NOT
+      # the upstream WAMR/espressif build of the toolchain-v2 era:
+      # that wamrc's containers are the stock lane and would not
+      # reproduce the committed .aot hashes.
       - name: build wamrc from the pinned forks (cache/asset miss only)
         if: steps.wamrc-cache.outputs.cache-hit != 'true' && steps.wamrc-asset.outcome != 'success'
         run: |
           set -eux
-          echo "::warning::wamrc asset tier did not succeed — falling back to the ~40min fork source build (B11 review take-away: fallbacks must be loud)"
+          echo "::warning::wamrc asset tier did not succeed — falling back to the ~40min fork source build (fallbacks must be loud)"
           sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build ccache
           git init wamr
           git -C wamr remote add origin https://github.com/wan-cloud/wasm-micro-runtime.git
@@ -140,7 +140,7 @@ jobs:
           mkdir -p "$TOOLCHAIN_ROOT/wamrc-install"
           cp wamr/wamr-compiler/build/wamrc "$TOOLCHAIN_ROOT/wamrc-install/wamrc"
           probe="$TOOLCHAIN_ROOT/surgery-probe.wasm"
-          cp modules/gc2145/2.0.0/gc2145.wasm "$probe"
+          cp "modules/gc2145/$(cat src/gc2145/VERSION)/gc2145.wasm" "$probe"
           "$TOOLCHAIN_ROOT/wamrc-install/wamrc" --target=xtensa --cpu=esp32s3 --size-level=3 \
             -o "$TOOLCHAIN_ROOT/surgery-probe.aot" "$probe" 2>&1 | tee "$TOOLCHAIN_ROOT/probe.log"
           grep -q "xuansi surgery mode: ON" "$TOOLCHAIN_ROOT/probe.log"
@@ -151,13 +151,12 @@ jobs:
           export WAMRC="$TOOLCHAIN_ROOT/wamrc-install/wamrc"
           ./build.sh
 
-      # P3-T12: the .aot is a first-class deliverable — BOTH artifacts
+      # The .aot is a first-class deliverable — BOTH artifacts
       # (.wasm and .aot) must be byte-identical with the committed
       # ones. The .aot leg is the v3 SINGLE-SOURCE LOCK: the release
       # asset wamrc (or its fork-source twin) rebuilding the same .wasm
       # must reproduce the canonical containers bit-for-bit (proven
-      # across independent CI runs and the local stock wamrc for the
-      # stock lane since T10).
+      # across independent CI runs).
       - name: deliverable artifacts match the committed ones (hard gate; .wasm + .aot)
         run: |
           if ! git diff --quiet -- modules/; then
@@ -247,7 +246,7 @@ jobs:
           done
           test "$found" -eq 1
 
-  # B15 W2-T3: the doc/meta parity lock — no toolchain needed, so this
+  # The doc/meta parity lock — no toolchain needed, so this
   # leg fails fast (before the ~1h build) on any drift.
   generated:
     runs-on: ubuntu-latest

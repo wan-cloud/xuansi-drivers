@@ -1,7 +1,7 @@
 /*
  * ledwatch.c — LED on/off region detector, the ABI's first algorithm
- * module (kind=algorithm; T6 st7789 and T7 closed-loop consume this
- * analyze() output face verbatim).
+ * module (kind=algorithm; the st7789 display module and the
+ * closed-loop tasks consume this analyze() output face verbatim).
  *
  * Canonical home: wan-cloud/xuansi-drivers (src/ledwatch/ledwatch.c).
  *
@@ -53,7 +53,7 @@
  * Linear-memory budget (QVGA): frame 153,600 + label map 153,600 +
  * parent 76,804 + area 153,608 + selected map 76,804 + heap 8,192 +
  * result 4,096 ~= 627KB, plus the wasm-ld default 64KB stack -> builds
- * pin --initial-memory=720896 (11 pages; the B15 ABI 1 freeze pins
+ * pin --initial-memory=720896 (11 pages; the ABI 1 freeze pins
  * max == initial). One ledwatch
  * instance + one default-budget (262,144B) co-load fit the board's
  * 1MB WAMR pool; two
@@ -63,7 +63,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-/* B15 ABI recarve (ruled 2026-11-11): the ABI number is 1 AGAIN — the
+/* ABI recarve (ruled 2026-11-11): the ABI number is 1 AGAIN — the
  * clean recarve; the old abi=1/abi=2 are retired with fw 0.5.0. This
  * module's import face (the cam family — cam_frame_get carries the
  * geometry out with the frame; the retired abi=1 camera_frame_get/
@@ -74,7 +74,7 @@
  * freeze: initial == max (the static-footprint admission contract),
  * i.e. build.sh pins --initial-memory=720896 --max-memory=720896 (the
  * pre-recarve artifact carried max=1MB and is honestly refused by the
- * fw 0.5.0 initial==max gate — retired with the wave-3 purge). */
+ * fw 0.5.0 initial==max gate — retired with the pre-recarve purge). */
 #include "xuansi_host.h"
 
 #ifndef XUANSI_ABI_OVERRIDE
@@ -95,9 +95,9 @@ uint8_t *xuansi_lin_base;
 #define XUANSI_OFF(p)  ((uint32_t)((size_t)(p) - (size_t)xuansi_lin_base))
 #define XUANSI_EXPORT(name) /* native: plain symbol, no wasm attribute */
 #define LIN_OUT_OFF    0x4000u             /* result marshal buffer */
-#define LIN_ARGS_OFF   0x6000u             /* reused args slot (fix1) */
-#define LIN_HEAP_OFF   0x6200u             /* bump arena (P3-T2 rider:
-                                            * alloc returns heap_buf+off) */
+#define LIN_ARGS_OFF   0x6000u             /* reused args slot */
+#define LIN_HEAP_OFF   0x6200u             /* bump arena: alloc
+                                            * returns heap_buf+off */
 #define LIN_FRAME_OFF  0x10000u            /* QVGA frame buffer */
 void xuansi_native_init(uint8_t *base);
 #else
@@ -107,7 +107,7 @@ void xuansi_native_init(uint8_t *base);
 #endif
 
 /* ---- in-linear-memory buffers (bump allocator; offset 0 reserved) ----
- * fix1 args-slot convention (module-ABI.md §3.1): the host calls
+ * args-slot convention (module-ABI.md): the host calls
  * xuansi_alloc on EVERY call-with-args — a bump-only allocator is a hidden
  * per-call budget (~230 calls at cfg scale) that a polling module exhausts
  * in minutes. Small args (<= ARGS_SLOT_SZ) therefore reuse one fixed slot;
@@ -121,11 +121,12 @@ static uint32_t heap_off = 8;
 static uint8_t *args_slot;                 /* placed by xuansi_native_init() */
 static uint8_t *heap_buf;                  /* placed by xuansi_native_init() */
 #else
-/* P3-T2 rider (jpge@748506a's fix applied): heap_buf is REFERENCED now —
- * the bump path returns heap_buf-based addresses, not the bare offsets
+/* heap_buf is REFERENCED on purpose — the bump path returns
+ * heap_buf-based addresses, not the bare offsets
  * 8..8192 it used to hand out (linear addresses in .rodata/.data
  * territory — and the unreferenced array was optimized away, so those
- * offsets pointed at real module state). No ledwatch face passes >128B
+ * offsets pointed at real module state; jpge carries the same
+ * discipline). No ledwatch face passes >128B
  * args today; the loaded gun is closed anyway. */
 static uint8_t heap_buf[HEAP_SZ] __attribute__((aligned(8)));
 static uint8_t args_slot[ARGS_SLOT_SZ] __attribute__((aligned(8)));
@@ -170,11 +171,11 @@ XUANSI_EXPORT("xuansi_alloc")
 uint32_t xuansi_alloc(uint32_t n)
 {
     if (n == 0 || n > HEAP_SZ) return 0;
-    if (n <= ARGS_SLOT_SZ) return XUANSI_OFF(args_slot);   /* fix1: reuse */
+    if (n <= ARGS_SLOT_SZ) return XUANSI_OFF(args_slot);   /* args-slot reuse */
     uint32_t off = (heap_off + 7u) & ~(uint32_t)7u;
     if (off + n > HEAP_SZ) return 0;
     heap_off = off + n;
-    return XUANSI_OFF(heap_buf) + off;   /* P3-T2 rider: heap_buf-based */
+    return XUANSI_OFF(heap_buf) + off;   /* heap_buf-based */
 }
 
 XUANSI_EXPORT("xuansi_abi")
@@ -477,7 +478,7 @@ uint64_t analyze(uint32_t ptr, uint32_t len)
     }
 
     /* top-N selection by area (largest first), min_area filter.
-     * fix1: a == 0 labels are NON-ROOTS (ghosts) — pass 2 accumulates
+     * a == 0 labels are NON-ROOTS (ghosts) — pass 2 accumulates
      * lw_area on roots only, so an unmerged-absorbed label keeps area 0.
      * The old filter (a < mina alone) admitted them at min_area=0, the
      * stats pass never touched them (no pixel resolves to a non-root),

@@ -21,10 +21,9 @@
 #
 # The fork tier downloads the consumable LLVM install tree published by
 # wan-cloud/llvm-project's build-llvm.yml (same pinned SHA, same
-# configure recipe) and links wamr-compiler against it — the B11
-# "fork + CI + self-consume" ruling: future xtensa-backend patches in
-# the fork yield a downloadable package, and wamrc builds take minutes
-# instead of ~55min.
+# configure recipe) and links wamr-compiler against it — future
+# xtensa-backend patches in the fork yield a downloadable package,
+# and wamrc builds take minutes instead of ~55min.
 #
 # Layout: scratch checkout at <install-dir>/../wamrc-src (LLVM tree at
 # wamrc-src/wamr/core/deps/llvm/build; fork package at ../llvm-fork).

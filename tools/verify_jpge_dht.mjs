@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// verify_jpge_dht.mjs — jpge dirty-.bss regression gate (P3-T1).
+// verify_jpge_dht.mjs — jpge dirty-.bss regression gate.
 //
-// Background (B12-P1 T8 FINDING-A — jpge@1.0.0 DHT oversize): the board's
+// Background (jpge@1.0.0 DHT oversize): the board's
 // WAMR ESP-IDF build allocates instance linear memory via heap_caps_malloc
 // (os_mmap glue does not zero it) and memory_instantiate never memsets the
 // memory, so the module's .bss span boots with leftover PSRAM bytes
@@ -15,8 +15,8 @@
 //
 // This gate emulates the dirty boot exactly: instantiate (data segments
 // applied by the engine), then fill the .bss span [data_end, stack_bottom)
-// with several evidence-shaped patterns, then run the S1-recipe call shape
-// (shot {quality:60}) n times against synthetic QVGA frames. Every frame
+// with several evidence-shaped patterns, then run the canonical recipe
+// call shape (shot {quality:60}) n times against synthetic QVGA frames. Every frame
 // must exist, pass the SOI/EOI + marker-chain + len==shot_len checks, and
 // every DHT segment length field must stay <= 275B. Full strict-decoder
 // judging (PIL + Go image/jpeg) lives in the board/evidence path; the
@@ -101,8 +101,8 @@ function buildFrame(k) {
 
 const patterns = {                       // evidence-shaped dirty boots
   zero:    () => 0,                      // control (clean boot)
-  u32runs: (a) => (a % 4 === 0) ? 40 : 0,          // b12-p1 s2-module shape
-  counter: (a) => (a + 159) & 0xff,                 // b12-p2 s1-recipe shape
+  u32runs: (a) => (a % 4 === 0) ? 40 : 0,          // stale u32-run leftovers
+  counter: (a) => (a + 159) & 0xff,                 // stale counter leftovers
   msgpack: (a) => [0xdc, 0xa7, 0xaa, 0x91, 0x81, 98, 99, 100, 0x08][(a >> 2) % 9],
 };
 

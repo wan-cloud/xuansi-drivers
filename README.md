@@ -19,23 +19,23 @@ meta). This table is the one-glance index:
 | [st7789](modules/st7789/2.0.0/doc.md) | 2.0.0 | production | driver | ST7789V 240x240 TFT panel over CS-less SPI — the first `driver` module |
 | [gc2145](modules/gc2145/2.0.0/doc.md) | 2.0.0 | production | sensor-profile | the GC2145 bring-up sequence as module data + code — the first abi=2 module (now the unified table) |
 | [jpge](modules/jpge/2.0.0/doc.md) | 2.0.0 | production | codec | camera frames → JPEG or raw RGB565 out the stream — the first `codec` module |
-| [trigpat](modules/trigpat/1.0.0/doc.md) | 1.0.0 | production | trigger | the T1 trigger-module reference — bit-pattern window matcher for `la.*_arm trig.kind="module"` (the first ABI 2 module) |
+| [trigpat](modules/trigpat/1.0.0/doc.md) | 1.0.0 | production | trigger | the trigger-module reference — bit-pattern window matcher for `la.*_arm trig.kind="module"` (the first ABI 2 module) |
 
-Every entry is **recarved ABI 1** (initial == max memory) since the
-B15 wave-3 flip: all four require fw >= 0.5.0
+Every entry is **recarved ABI 1** (initial == max memory): all
+four require fw >= 0.5.0
 (`fw_compat.wasm ">=0.5.0"`), and every pre-recarve artifact is
 retired — purged from the tree and the index (git history keeps
 them), honestly refused by the fw 0.5.0 loader, never silently
-substituted. **trigpat@1.0.0 is the ABI 2 exception-by-addition**
-(LA wave D): same initial==max shape, one extra host import
+substituted. **trigpat@1.0.0 is the ABI 2 exception-by-addition**:
+same initial==max shape, one extra host import
 (`la_window_get`) — see "Trigger modules" below; it needs the
-wave-D loader gate `{1,2}` (fw_compat `">=0.7.1"` — master ruling
-2026-11-17 aligned v11/ABI 2/api_version 2, but npm 0.7.0 shipped
+loader gate `{1,2}` (fw_compat `">=0.7.1"` — the 2026-11-17
+ruling aligned v11/ABI 2/api_version 2, but npm 0.7.0 shipped
 on the old lineage with load gate `{1}`; the gate-{1,2} train first
 ships as fw 0.7.1; the interp `.wasm`
 lane works on any gate-{1,2} fw).
 
-**hello and hclock are retired (master ruling 2026-11-17: the two
+**hello and hclock are retired (ruled 2026-11-17: the two
 test modules are removed).** Their module trees, index entries and
 sources are gone from the tip (git history keeps them); the
 firmware's frozen `tools/wasm/hello.c` copy stays in the fw repo as
@@ -46,10 +46,10 @@ refusal vector there.
 what the daemon surfaces verbatim at fetch/push time); the module
 kind (`driver` / `sensor-profile` / `algorithm` / `codec` /
 `trigger`) is the descriptive vocabulary carried by each meta.json
-and doc.md. A `trigger` entry on the index axis marks a T1 trigger
+and doc.md. A `trigger` entry on the index axis marks a trigger
 module (consumable by `la.edge_arm`/`la.sample_arm`
-`trig.kind="module"`); the LA wave-D index carries it as the kind
-value so trigger modules are one filter away.
+`trig.kind="module"`); the index carries it as the kind value so
+trigger modules are one filter away.
 
 ## Module ABI (abi = 1 — the 2026-11-11 recarve)
 
@@ -71,17 +71,18 @@ A module is a `wasm32` build (wasi-sdk, no WASI imports) that:
   through out-parameters into the module's linear memory; errors
   surface as wasm exceptions.
 
-**The B15 recarve (ruled 2026-11-11)**: the ABI number is **1
+**The recarve (ruled 2026-11-11)**: the ABI number is **1
 again** — a clean recarve. The old abi=1 and abi=2 are retired with
-fw 0.5.0 (wave-3; during wave-2 the load gate still accepts {1,2}).
-The recarved 1 is the **unified host table** (the abi=2 i2c×4 + cam×5
+fw 0.5.0 (the retirement shipped with the fw 0.5.0 cutover; until
+then the load gate still accepted {1,2}). The recarved 1 is the
+**unified host table** (the abi=2 i2c×4 + cam×5
 families included; the retired `camera_frame_get`/`camera_info` names
 gone) plus the **initial == max linear-memory freeze** (a static
 footprint for the memory-admission budget — the fw loader refuses
 `initial != max` and max-absent shapes with the bytes in the
 refusal). One contract axis from here on: module ABI and bench
-`api_version` are the same axis (recarved at 1; master ruling
-2026-11-17 pulled `api_version` up to 2 with the ABI 2 trigger-face
+`api_version` are the same axis (recarved at 1; the 2026-11-17
+ruling pulled `api_version` up to 2 with the ABI 2 trigger-face
 ratification — the module load gate stays {1,2}, the `--@api` driver
 gate requires 2 from fw 0.7.1 on).
 
@@ -99,14 +100,14 @@ generated single-source into [`abi-reference.json`](abi-reference.json)
 [`tools/gen-abi-reference/`](tools/gen-abi-reference/); the daemon
 embeds the JSON for its `xuansi_abi_reference` tool.
 
-Historical abi=2 note (kept for the record; the rename wave's
-one-time exemption): `i2c_config`/`i2c_write`/`i2c_read`/
+Historical abi=2 note (kept for the record; the one-time rename
+exemption): `i2c_config`/`i2c_write`/`i2c_read`/
 `i2c_writeread` and `cam_xclk`/`cam_start`/`cam_stop`/
 `cam_frame_get`/`cam_frame_info` replaced the retired
 `camera_frame_get`/`camera_info`; an abi=1 binary importing the
 retired names is refused at link time.
 
-## Trigger modules (abi = 2 — LA wave D, the T1 face)
+## Trigger modules (abi = 2 — the trigger face)
 
 ABI 2 = **the whole recarved ABI 1 table plus one host function and one
 callback convention** (`xuansi_host.h` "ABI 2 addition"). The load gate
@@ -114,13 +115,12 @@ accepts `{1,2}`; an ABI 1 module never imports `la_window_get` and is
 unaffected. Number reuse, honestly: the pre-recarve abi=2 (camera
 migration era) had exactly this table minus `la_window_get` — surviving
 old-2 artifacts are a semantic subset of ABI 2 and load unchanged.
-`api_version` = 2 (master ruling 2026-11-17, the axis alignment riding
+`api_version` = 2 (ruled 2026-11-17, the axis alignment riding
 this ratification: the bench Lua face is unchanged; the `--@api` driver
 gate requires 2 from fw 0.7.1 on — old `--@api 1` scripts are honestly
 refused).
 
-The contract — **engine in fw, policy in wasm, recipe by agent** (the
-B12 doctrine, third application):
+The contract — **engine in fw, policy in wasm, recipe by agent**:
 
 - **`trigger_scan() -> i32`** — the callback the capture task invokes
   at a bounded cadence (every 512 new run records, or ≥200 ms on slow
@@ -135,7 +135,7 @@ B12 doctrine, third application):
   16B header (ver / domain: 1=edge 2=sample / rec_size 9|5 / avail /
   seq) + records oldest-first: edge `{u8 mask, u64 dur_ns}`,
   sample `{u8 value, u32 run}` — **wire-level primitives only, never
-  protocol semantics** (the T1 design boundary, camera-op lesson).
+  protocol semantics** (the trigger design boundary, camera-op lesson).
   Truncation keeps the newest whole records; `avail` in the header
   accounts what was dropped. No absolute timestamps ride the window.
 - **fire semantics** — the trigger point is the window's END (the scan
@@ -160,17 +160,17 @@ Rate gate honesty: `kind="module"` on `la.sample_arm` refuses
 is 5 B/record against the AOT scan family's 15-80 MB/s; higher gears
 can silently miss the window). Edge mode has no rate (event domain);
 a fully static line produces no records and no callbacks — level
-semantics stay on T0.
+semantics stay on the level arm.
 
 
 ## Delivery track: dual artifacts (`.wasm` + `.aot`)
 
-Every module ships **two** deliverable artifacts since P3-T12
-(spec §8-4 dual-product ruling):
+Every module ships **two** deliverable artifacts
+(the dual-product ruling):
 
 - **`.wasm`** — the interpreter bytecode, architecture-neutral. The
-  repo's products are recarved-ABI-1 shaped (initial == max) since the
-  B15 flip: officially fw >= 0.5.0 (`fw_compat.wasm`). The universal
+  repo's products are recarved-ABI-1 shaped (initial == max):
+  officially fw >= 0.5.0 (`fw_compat.wasm`). The universal
   fallback when no `.aot` matches the board.
 - **`.aot`** — the compiled xtensa/esp32s3 container, per-target
   (meta `aot` namespace: `"aot": {"esp32s3": {...}}` — future targets
@@ -188,14 +188,14 @@ module's `meta.json` (`deliverable` + `aot.esp32s3`). CI rebuilds both
 from the pinned toolchain and hard-compares — the single-source lock:
 the release-asset wamrc rebuilding the same `.wasm` must reproduce the
 committed `.aot` bit-for-bit. The loader prefers the `.aot` when both
-are on the board (kind-aware since P3-T11: SURGERY → PSRAM exec).
+are on the board (kind-aware: SURGERY → PSRAM exec).
 The STOCK `.aot` lane (toolchain-v2 → fw-internal SRAM, within the
 `aot_exec_budget_bytes` gate) is fw 0.3.x-only — retired in fw 0.4.0
 (the internal-SRAM exec lane is gone): a stock `.aot` is honestly
 refused at load with the reason and the fix in the error — never
 silently swapped for the `.wasm`.
 
-Two lane notes carried from the toolchain surgery tasks (T9/T10):
+Two lane notes from the toolchain surgery work:
 
 - **~32KB per-module pool ceiling** — the literal pool lives in the
   data heap as one `xuansi.literal` section; the LLVM-side `addmi`
@@ -217,16 +217,16 @@ Two lane notes carried from the toolchain surgery tasks (T9/T10):
 
 The camera-path modules compose into the end-to-end photo recipe —
 every step an MCP tool call, no shell anywhere. This block is the
-canonical recipe text; the B12-T8 HIL scenario pins it verbatim. It
+canonical recipe text; the camera HIL check pins it verbatim. It
 is the primitive chain, not literal JSON (each tool call carries its
 board/code arguments as usual):
 
 ```
-xuansi_driver_fetch{name:"gc2145"} / {name:"jpge"}     # 缺省 latest
+xuansi_driver_fetch{name:"gc2145"} / {name:"jpge"}     # default latest
 xuansi_driver_push ×2
 xuansi_run_lua{budget_ms:10000, code: load×2 → gc2145.init{framesize:"VGA"}
-               → jpge.shot{quality:80} → gc2145.off()}   # 冷板收尾
-  ↳ frames=[{ch:2,name:"jpge",data_b64}] → agent 存檔＋sha256
+               → jpge.shot{quality:80} → gc2145.off()}   # cold-board finish
+  ↳ frames=[{ch:2,name:"jpge",data_b64}] → agent saves + sha256
 ```
 
 Line by line: `xuansi_driver_fetch` pulls each module from this repo's
@@ -258,15 +258,15 @@ call chains `bench.wasm.load` (gc2145, jpge) → `gc2145.init` →
   unchanged. There is no server-side capture path: the agent decodes
   the base64, writes the file and takes its own sha256.
 
-**冷板收尾 (cold-board finish) — `gc2145.off()` is deliberately the
+**Cold-board finish — `gc2145.off()` is deliberately the
 last step**: it stops the stream, releases the camera pins (the DVP
 set plus XCLK) and hands the frame-buffer memory back; the call is
-idempotent. The documented F-3 exception still holds — the SCCB i2c
+idempotent. The documented pin-claim exception still holds — the SCCB i2c
 claim on pins 4/5 persists across `off()` and clears on session reset
 (see the gc2145 doc.md).
 
-**VGA is the measured recipe shape** (P3 AOT landed, measured
-2026-11-11): on the surgery-`.aot` lane — what the paired push loads —
+**VGA is the measured recipe shape** (measured 2026-11-11): on the
+surgery-`.aot` lane — what the paired push loads —
 the in-module VGA encode measured **1229ms median at q80 / 1179ms at
 q60** (n=3 each, same-scene board run against the canonical
 toolchain-v3 `jpge.aot`), comfortably inside the recipe's 4s budget.
@@ -280,7 +280,7 @@ trips the 5s VM-task watchdog — re-confirmed on that same run
 `framesize:"QVGA"`; on the default paired push, VGA is the shape to
 use.
 
-**Co-load budgets — the admission account is explicit since B15**:
+**Co-load budgets — the admission account is explicit**:
 the WAMR pool is 2MB (`wasm_memory_budget_bytes` 2,097,152) and the
 fw load gate pre-checks Σ(footprints) against it with the arithmetic
 in the refusal (`bench.wasm.plan` is the dry-run). Every meta carries
@@ -290,13 +290,13 @@ the `.aot` container). Working the numbers on the published five:
 initial-memory footprints are gc2145/st7789/trigpat 262,144B,
 ledwatch 720,896B, jpge 917,504B — e.g. gc2145 + jpge + ledwatch =
 1,900,544B fits; any four-way set that includes both ledwatch and
-jpge exceeds the budget and is honestly refused (a pre-B15 board run
-had measured the pre-recarve four co-resident in the pool — that was
-the old bookkeeping, before the account made the sum the contract;
-never design against the pool's last byte). A VGA scene additionally
-parks the ~600KB DVP frame buffer on the same PSRAM (allocated
-firmware-side, outside the pool), and the interpreter lane pins QVGA
-(note above).
+jpge exceeds the budget and is honestly refused (an earlier board
+run had measured the pre-recarve four co-resident in the pool — that
+was the old bookkeeping, before the account made the sum the
+contract; never design against the pool's last byte). A VGA scene
+additionally parks the ~600KB DVP frame buffer on the same PSRAM
+(allocated firmware-side, outside the pool), and the interpreter
+lane pins QVGA (note above).
 
 **No camera tool on the MCP face — assemble state from the modules**:
 the dedicated camera status/capture/off tools are gone; camera
@@ -341,9 +341,9 @@ tools/verify_tcindex.py     # toolchain-index.json structure check
 .github/workflows/ci.yml    # CI: build / verify / native / generated
 ```
 
-Module sources have their canonical home in this repository since the
-ABI-freeze batch (`hello.c` was the original migrant; hello/hclock
-themselves are retired — master ruling 2026-11-17). The firmware's
+Module sources have their canonical home in this repository since
+the ABI freeze (`hello.c` was the original migrant; hello/hclock
+themselves are retired — ruled 2026-11-17). The firmware's
 frozen `tools/wasm/hello.c` copy stays there as build evidence of the
 freeze, untracked by this repo's lifecycle.
 
@@ -371,8 +371,8 @@ freeze, untracked by this repo's lifecycle.
 
 `kind` is the **release class** — `"production" | "test-canary"` (the
 canary vocabulary the daemon passes verbatim through fetch/manifest/
-push replies); since LA wave D a module may instead carry
-`"trigger"` here, marking a T1 trigger module (see "Trigger
+push replies); a module may instead carry
+`"trigger"` here, marking a trigger module (see "Trigger
 modules" — the fw consumes it via `la.*_arm trig.kind="module"`).
 The descriptive module kind (`"driver" | "sensor-profile" |
 "algorithm" | "codec" | "trigger"`) lives in each meta.json's
@@ -380,13 +380,13 @@ The descriptive module kind (`"driver" | "sensor-profile" |
 module whose FACE is deliberately a test vector. The class is
 currently EMPTY: hello@2.0.0 — the canonical test-canary (it kept the
 retired camera imports on purpose, existing to be refused at link
-time) — was retired with hclock by the master ruling 2026-11-17; its
+time) — was retired with hclock (ruled 2026-11-17); its
 retired-import refusal duty lives on in the fw repo's frozen
 `tools/wasm/hello.c` evidence copy. The criterion stays deliberate
 designation, not incidental test value (a superseded historical build
 that merely happens to serve as a rename-era negative vector —
-ledwatch@1.0.0, retired with the wave-3 purge — stayed production).
-`fw_compat` entries
+ledwatch@1.0.0, retired with the pre-recarve purge — stayed
+production). `fw_compat` entries
 (the fw floor a module needs) ride the index and meta as before —
 `{"wasm": ">=0.5.0"}` for every recarved-ABI-1 product.
 
@@ -413,7 +413,7 @@ artifacts — edit the doc, never the meta):
 | piece | pin |
 |---|---|
 | wasi-sdk | **24.0** (LLVM 18.1.2) — [release tarball](https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-24/wasi-sdk-24.0-x86_64-linux.tar.gz), sha256 `c6c38aab56e5de88adf6c1ebc9c3ae8da72f88ec2b656fb024eda8d4167a0bc5` |
-| wamrc (**toolchain-v3**, the default/latest) | the **surgery wamrc**: WAMR fork [wan-cloud/wasm-micro-runtime](https://github.com/wan-cloud/wasm-micro-runtime) `xuansi/base-2.4.0` (commit `17036fa0…`) built against the LLVM fork [wan-cloud/llvm-project](https://github.com/wan-cloud/llvm-project) `xuansi/a3-surgery` (commit `cf84bd31…`) — kind `xuansi-surgery-wamrc`; its `.aot` is the PSRAM-exec deliverable lane. Local-build note (wave D): the release-asset binary needs an AVX2-class host CPU — on the older home server run it under `qemu-x86_64` via a one-line `WAMRC` wrapper script (`exec qemu-x86_64 ~/.cache/xuansi-wasm/wamrc/wamrc "$@"`); the SAME binary produces byte-identical containers (proven against the committed `hello.aot`), so `build.sh` with `WAMRC=<wrapper>` reproduces the canonical hashes |
+| wamrc (**toolchain-v3**, the default/latest) | the **surgery wamrc**: WAMR fork [wan-cloud/wasm-micro-runtime](https://github.com/wan-cloud/wasm-micro-runtime) `xuansi/base-2.4.0` (commit `17036fa0…`) built against the LLVM fork [wan-cloud/llvm-project](https://github.com/wan-cloud/llvm-project) `xuansi/a3-surgery` (commit `cf84bd31…`) — kind `xuansi-surgery-wamrc`; its `.aot` is the PSRAM-exec deliverable lane. Local-build note: the release-asset binary needs an AVX2-class host CPU — on the older home server run it under `qemu-x86_64` via a one-line `WAMRC` wrapper script (`exec qemu-x86_64 ~/.cache/xuansi-wasm/wamrc/wamrc "$@"`); the SAME binary produces byte-identical containers (proven against the committed `hello.aot`), so `build.sh` with `WAMRC=<wrapper>` reproduces the canonical hashes |
 | wamrc (toolchain-v2, historical) | **WAMR-2.4.0** (tag `WAMR-2.4.0`, commit `47c7c85a…`) built from source against [espressif/llvm-project](https://github.com/espressif/llvm-project) `xtensa_release_18.1.2` (commit `344b928e…`) — the stock wamrc; everything it shipped is retired (`fw_compat.aot ">=0.3.0 <0.4.0"` — the fw-internal-SRAM lane loads on fw 0.3.x only; `fw_compat.wasm ">=0.2.0 <0.5.0"` — its pre-recarve wasm products are refused by the fw 0.5.0 recarve gate) |
 
 The machine-readable pin is [`toolchain-index.json`](toolchain-index.json)
@@ -426,7 +426,7 @@ which also attaches the llvm-dev package of the same lineage — the
 release IS the pin chain); platforms without a built wamrc carry
 `null` there (linux-arm64 and win-x64 — wasi-sdk is pinned regardless,
 and the wamrc entries land as those legs are built). win-x64 wamrc:
-best-effort leg failed (MSVC probe); tracked P2.
+best-effort leg failed (MSVC probe); a known open gap.
 
 Build flags are frozen in `build.sh` (`-O2 -fno-jump-tables -nostdlib`,
 `--no-entry --initial-memory=<per module> --max-memory=<same value>
@@ -435,11 +435,11 @@ modules pin the freeze's 256KB initial (`init_mem_for()` fallback),
 ledwatch pins 11 pages — see `init_mem_for()`).
 Rebuilds are deterministic — CI re-derives every hash and compares it
 against `index.json` and each `meta.json` on every push. **The one
-lane since the B15 W3-T2 flip is the recarved ABI 1**: `max ==
+lane is the recarved ABI 1**: `max ==
 initial` everywhere (the static-footprint admission contract; the fw
 0.5.0 loader refuses `initial != max` shapes with the bytes in the
 refusal). The pre-recarve `--max-memory=1048576` artifacts were purged
-in the same flip — git history keeps them, the loader honestly
+with the same cutover — git history keeps them, the loader honestly
 refuses them, nothing silently falls back.
 
 ## User-compiled modules (agent path)
@@ -506,7 +506,7 @@ same tools through their agent):
    bench.wasm.call("mymod", "echo", {1, 2, 3})
    ```
 
-`.aot` lanes (dual since P3-T12): the generations' `fw_compat.aot`
+`.aot` lanes (dual artifacts): the generations' `fw_compat.aot`
 domains diverge at fw 0.4.0 — v3 `">=0.3.0"`, v2 `">=0.3.0 <0.4.0"`
 (retired). **toolchain-v3** (the default) is the surgery wamrc —
 `xuansi_wasm_build`'s `aot: true` knob compiles the freshly-built
@@ -561,7 +561,7 @@ tar -xzf sdk.tar.gz -C $cache
 
 Consumers of a manual install: this repo's `build.sh` reads
 `WASI_SDK=<extracted tree>`; `xuansi_wasm_build` takes the same tree
-as `wasi_sdk_path` (the §6.4 developer override — it deliberately
+as `wasi_sdk_path` (the developer override — it deliberately
 bypasses the cache's pairing evidence, so the manifest records kind
 `wasm-dev` instead of `wasm`: visibly a dev artifact). Honest note: a
 manual install writes no `toolchain-state.json` — only

@@ -1,6 +1,6 @@
 /*
- * st7789.c — ST7789V 240x240 TFT panel driver module (kind=driver,
- * B10-T6; T7's closed loop consumes this Lua face verbatim).
+ * st7789.c — ST7789V 240x240 TFT panel driver module (kind=driver;
+ * the closed-loop tasks consume this Lua face verbatim).
  *
  * Canonical home: wan-cloud/xuansi-drivers (src/st7789/st7789.c).
  *
@@ -16,7 +16,7 @@
  *   bench.wasm.call("st7789", "init", cfg?)    cfg keys all optional,
  *                                              unknown keys ignored:
  *     x_offset  int   panel glass start offset, clamped to 0..80
- *                     (default 0 — the B10-T6 border probe on this
+ *                     (default 0 — the border probe on this
  *                     panel pinned 0). Despite the historical key name,
  *                     at MADCTL=0x00 the offset lands on RASET — see
  *                     the geometry note below.
@@ -42,7 +42,7 @@
  *     frozen initial linear memory), where xfer_lo is the module's
  *     statics ceiling published by init (see statics_end below); the
  *     historical floor of 8 covered the module's own statics — the
- *     B12-P1 T8 FINDING-B overlap: a full-frame host xfer at a
+ *     overlap hazard: a full-frame host xfer at a
  *     then-legal offset wrote the frame over .rodata (every reply-map
  *     key literal) and the module-state scalars, so the post-xfer blit
  *     answered garbage maps and the instance degraded until reload.
@@ -50,7 +50,8 @@
  *     stack above the statics — inter-call stack bytes are dead by
  *     wasm semantics (frames are rebuilt per call); the composition
  *     and consecutive-call health are pinned by tools/
- *     verify_st7789_blit.mjs and the native T16. Violations return
+ *     verify_st7789_blit.mjs and the native test's external-frame
+ *     scenario. Violations return
  *     {error=...} rather than trapping.
  *     -> {ok=1, bytes, chunks, xfer_ms, total_ms}   (fill_ms = 0)
  *
@@ -85,8 +86,8 @@
  * 240 sources (CASET x, 0..239) x 320 gates (RASET y, 0..319). A 240x240
  * glass bonds all 240 sources and 240 of the 320 gates, so the
  * glass-specific start offset lands on the GATE (RASET) axis at MADCTL
- * 0x00 portrait: RASET runs off..off+239, CASET stays 0..239. The brief
- * freezes the cfg key name `x_offset`; it IS this glass offset. (The
+ * 0x00 portrait: RASET runs off..off+239, CASET stays 0..239. The cfg
+ * key name `x_offset` is frozen; it IS this glass offset. (The
  * "x offset 80" lore from landscape-default libraries is the same
  * offset seen after an MX|MV rotation swaps the axes.)
  *
@@ -98,7 +99,7 @@
  *
  * Linear memory: fb 115,200 + stage 4,096 + out 2,048 + heap 8,192 +
  * args slot 128 + cmd 8 ~= 132KB + wasm-ld 64KB stack -> the frozen
- * default 262,144B initial (4 pages; the B15 ABI 1 freeze pins
+ * default 262,144B initial (4 pages; the ABI 1 freeze pins
  * max == initial) — the default budget class.
  * The external blit window [statics_end(), 146,944] sits above every
  * static and spans the (dead inter-call) stack: statics ~131KB + frame
@@ -109,7 +110,7 @@
 
 #include "xuansi_host.h"
 
-/* B15 ABI recarve (ruled 2026-11-11): the ABI number is 1 AGAIN — the
+/* ABI recarve (ruled 2026-11-11): the ABI number is 1 AGAIN — the
  * clean recarve; the old abi=1/abi=2 are retired with fw 0.5.0. This
  * module's import face (spi_config/spi_xfer/gpio_set/delay_ms/millis)
  * is unchanged by the recarve — every symbol is in the unified table —
@@ -119,7 +120,7 @@
  * --initial-memory=262144 --max-memory=262144 (the legacy published
  * artifact carried the pre-recarve max=1MB and is honestly refused by
  * the fw 0.5.0-era initial==max gate). The recarved products are the
- * published ones since the W3-T2 wave-3 republish. */
+ * published ones. */
 #ifndef XUANSI_ABI_OVERRIDE
 #define XUANSI_ABI_OVERRIDE XUANSI_ABI
 #endif
@@ -137,7 +138,7 @@ uint8_t *xuansi_lin_base;
 #define XUANSI_IN(off) ((const uint8_t *)((size_t)xuansi_lin_base + (size_t)(uint32_t)(off)))
 #define XUANSI_OFF(p)  ((uint32_t)((size_t)(p) - (size_t)xuansi_lin_base))
 #define XUANSI_EXPORT(name) /* native: plain symbol, no wasm attribute */
-/* P3-T2: the placements MIRROR the built wasm's measured static layout
+/* The placements MIRROR the built wasm's measured static layout
  * (llvm-nm strips data symbols; the addresses below were recovered from
  * the module's own face — xuansi_alloc returns args_slot/heap_buf, the
  * reply ptr is out_buf, spi_xfer carries cmd_buf/st_fb/stage_buf
@@ -165,24 +166,24 @@ void xuansi_native_init(uint8_t *base);
 #define PIN_DC     21u
 /* The v1 spi engine validates ALL THREE bus pins as 0..47 (xs_spi.c
  * pins_valid) — the frozen doc's "mosi/miso=-1 = absent" convention is
- * NOT implemented there (rc=-3 "pin banned/invalid/duplicate"; the
- * on-board B10-T6 conflict vector hit it). This module therefore passes
- * a legal UNWIRED MISO: pin 14 (fix-round-1: pin 13 is the camera
+ * NOT implemented there (rc=-3 "pin banned/invalid/duplicate" — an
+ * on-board probe hit exactly that). This module therefore passes
+ * a legal UNWIRED MISO: pin 14 (pin 13 is the camera
  * PCLK — xs_camera.c claims 4-13,15-18, so a 13 here made st7789 and
- * the camera mutually exclusive and T7's camera+screen closed loop
+ * the camera mutually exclusive and the camera+screen closed loop
  * impossible; 14 is the only free pin outside the camera epoch's set
  * besides this bus's own 21/41/42/47, the 1<->2 LED loop, and the
- * onboard WS2812 on 48. Nothing is wired to 14 — the old b7 loopback
- * fixture era used 12<->13 as its hardware loop, with 14 as a merely
- * assignable sclk). Tx-only transfers (rcap=0) never read MISO.
+ * onboard WS2812 on 48. Nothing is wired to 14 — the earlier
+ * loopback-fixture era had used 12<->13 as its hardware loop, leaving
+ * 14 merely assignable). Tx-only transfers (rcap=0) never read MISO.
  * Note the pin claim is NOT init-scoped: the engine holds it for the
  * module's whole loaded lifetime (owner=wasm) — released only by
  * session_reset(vm) / vm.reopen, like every wasm claim. */
 #define PIN_MISO   14u
 #define SPI_SLOT   0u           /* SPI2 */
-#define SPI_HZ     40000000u    /* brief target; engine cap 80MHz */
+#define SPI_HZ     40000000u    /* design target; engine cap 80MHz */
 #define DEF_MODE   3u           /* CPOL=1/CPHA=2 — ST7789 4-line sample edge */
-#define DEF_GATE_OFF 0u         /* B10-T6 border probe verdict on this glass */
+#define DEF_GATE_OFF 0u         /* border-probe verdict on this glass */
 
 #define PANEL_W    240u
 #define PANEL_H    240u
@@ -216,7 +217,7 @@ void xuansi_native_init(uint8_t *base);
 #define C_BLUE  0x001Fu
 
 /* ---- in-linear-memory buffers (bump allocator; offset 0 reserved) ----
- * fix1 args-slot convention (module-ABI.md §3.1): small allocations
+ * args-slot convention (module-ABI.md): small allocations
  * (<= ARGS_SLOT_SZ) reuse one fixed slot; the fw host serializes every
  * wasm call (s_wasm_mu) so the reuse is race-free. Larger allocations
  * keep the bump arena (one-shot scale). */
@@ -226,16 +227,16 @@ void xuansi_native_init(uint8_t *base);
 #ifdef XUANSI_NATIVE_TEST
 static uint32_t heap_off = 8;
 static uint8_t *args_slot;                 /* placed by xuansi_native_init() */
-static uint8_t *heap_buf;                  /* bump arena (P3-T2: alloc
-                                            * returns heap_buf+off now) */
+static uint8_t *heap_buf;                  /* bump arena: alloc
+                                            * returns heap_buf+off */
 static uint8_t *cmd_buf;                   /* 8B: command / window words */
 static uint8_t *stage_buf;                 /* 4096B solid-fill staging */
 static uint8_t *st_fb;                     /* 115,200B framebuffer */
 static uint8_t *out_buf;                   /* result marshal buffer */
 #else
-static uint8_t heap_buf[HEAP_SZ] __attribute__((aligned(8)));   /* P3-T2:
- * referenced by statics_end()/xuansi_alloc, so it MATERIALIZES in the
- * layout now (it used to be optimized away — the bump path's bare
+static uint8_t heap_buf[HEAP_SZ] __attribute__((aligned(8)));   /* referenced
+ * by statics_end()/xuansi_alloc, so it MATERIALIZES in the
+ * layout (it used to be optimized away — the bump path's bare
  * offsets 8..8192 were linear addresses inside .rodata/st_fb!). */
 static uint8_t args_slot[ARGS_SLOT_SZ] __attribute__((aligned(8)));
 static uint8_t cmd_buf[8] __attribute__((aligned(8)));
@@ -249,8 +250,8 @@ static uint32_t heap_off = 8;
 static uint32_t st_gate_off = DEF_GATE_OFF; /* glass offset, gate axis */
 static uint32_t st_mode = DEF_MODE;
 static uint32_t st_invon = 1;
-/* P3-T2 dirty-.bss defense: on the board's WAMR build the .bss span
- * boots with leftover PSRAM bytes (B12-P1 T8 FINDING-A — os_mmap =
+/* dirty-.bss defense: on the board's WAMR build the .bss span
+ * boots with leftover PSRAM bytes (os_mmap =
  * heap_caps_malloc, never zeroed), so a bare `st_inited` int
  * false-passes ~half of dirty boots and draw ops would fire SPI on an
  * unconfigured slot. The gate is a 32-bit token set by init — which
@@ -261,7 +262,7 @@ static uint32_t st_invon = 1;
 static uint32_t st_inited;                 /* == token between init/deinit */
 
 /* timing landing spots (linear .bss — the host writes them; wasm stack
- * slots sit on the execution page, out of the host's reach: §2.1).
+ * slots sit on the execution page, out of the host's reach).
  * g_bytes (the per-op stream tally) lives here too — declared before
  * statics_end() accounts it. */
 static uint32_t g_t0, g_t1, g_t2, g_n, g_spi_rc;
@@ -271,8 +272,8 @@ XUANSI_EXPORT("xuansi_alloc")
 uint32_t xuansi_alloc(uint32_t n)
 {
     if (n == 0 || n > HEAP_SZ) return 0;
-    if (n <= ARGS_SLOT_SZ) return XUANSI_OFF(args_slot);   /* §3.1 reuse */
-    /* P3-T2 fix (jpge@748506a's fix1 applied here): bump allocations
+    if (n <= ARGS_SLOT_SZ) return XUANSI_OFF(args_slot);   /* args-slot reuse */
+    /* bump allocations
      * return addresses INSIDE heap_buf. The historical code returned
      * the bare arena offset (8..8192) — a linear address in .rodata/
      * .data/fb territory, and heap_buf itself was optimized away, so
@@ -286,7 +287,7 @@ uint32_t xuansi_alloc(uint32_t n)
     return XUANSI_OFF(heap_buf) + off;
 }
 
-/* P3-T2 (B12-P1 T8 FINDING-B): the module's statics ceiling — the max
+/* The module's statics ceiling — the max
  * end over EVERY in-linear-memory static, derived from SYMBOL ADDRESSES
  * ONLY. Never from contents: the board boots .bss with leftover PSRAM
  * bytes, and a relink that reorders .bss moves the symbols and the
@@ -326,7 +327,7 @@ static uint32_t statics_end(void)
 XUANSI_EXPORT("xuansi_abi")
 uint32_t xuansi_abi(void)
 {
-    return XUANSI_ABI_OVERRIDE;   /* 1 — the RECARVED ABI 1 (B15, 2026-11-11);
+    return XUANSI_ABI_OVERRIDE;   /* 1 — the RECARVED ABI 1 (ruled 2026-11-11);
                                    * see the recarve note above the include */
 }
 
@@ -706,7 +707,7 @@ uint64_t st_init(uint32_t ptr, uint32_t len)
     enc_int(&e, "mode", st_mode);
     enc_int(&e, "invon", st_invon);
     enc_int(&e, "xfer_lo", statics_end());   /* overlap-free external
-                                              * frame floor (P3-T2) */
+                                              * frame floor */
     enc_int(&e, "ms", g_t2 - g_t0);
     return enc_end(&e);
 }
@@ -740,11 +741,11 @@ uint64_t st_blit(uint32_t ptr, uint32_t len)
     if (st_inited != ST_INIT_TOKEN) return err_result("not initialized");
     int64_t off = arg_int0(XUANSI_IN(ptr), len, 0);
     if (off < 0) return err_result("blit offset out of bounds");
-    /* P3-T2 (T8 FINDING-B): the floor is the self-derived statics
+    /* The floor is the self-derived statics
      * ceiling, NOT the historical 8 — [8, statics_end()) is the
      * module's own .rodata/.data/.bss (reply keys, scalars, fb,
-     * marshal buffer), and a legal-looking full-frame xfer there is
-     * exactly the B12-P2 corruption. Overlap-free by arithmetic:
+     * marshal buffer), and a legal-looking full-frame xfer there
+     * corrupts exactly those bytes. Overlap-free by arithmetic:
      * statics_end() > every static byte, and the ceiling keeps the
      * span inside the frozen initial memory. */
     if (off != 0 && ((uint64_t)off < statics_end()

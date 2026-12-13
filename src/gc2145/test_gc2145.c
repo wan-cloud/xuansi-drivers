@@ -1,6 +1,6 @@
 /*
  * test_gc2145.c — native unit test for the gc2145 sensor-profile module
- * (stub host; B12-T5).
+ * (stub host).
  *
  * Build & run (host toolchain, no wasm needed):
  *   gcc -DXUANSI_NATIVE_TEST -Wall -Wextra -Werror -I src -I src/gc2145 \
@@ -28,7 +28,7 @@
  * Independent transcription guard: the pair count (582) and FNV-1a32
  * (0x89b1a596) below were derived from the VENDORED esp32-camera
  * gc2145_settings.h, not from the transcribed array — any post-hoc
- * edit of gc2145_regs.h trips T10.
+ * edit of gc2145_regs.h trips the guard.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -387,7 +387,7 @@ static uint64_t call_init_noargs(void)
 static uint64_t call_off(void)  { return gc_off(0, 0); }
 static uint64_t call_info(void) { return gc_info(0, 0); }
 
-/* ---- FNV-1a32 over the transcribed table (T10) ---- */
+/* ---- FNV-1a32 over the transcribed table (transcription guard) ---- */
 static uint32_t table_fnv(void)
 {
     uint32_t h = 0x811C9DC5u;
@@ -416,18 +416,18 @@ int main(void)
     host_reset();
 
     /* T01: abi marker — the loader's instantiate gate reads this */
-    check(xuansi_abi() == 1, "T01 xuansi_abi()==1 (the B15 recarve; was 2 pre-recarve)", "");
+    check(xuansi_abi() == 1, "T01 xuansi_abi()==1 (the ABI recarve; was 2 pre-recarve)", "");
 
-    /* T02: args slot discipline (§3.1: <=128B allocs reuse one slot) */
+    /* T02: args slot discipline (<=128B allocs reuse one slot) */
     {
         uint32_t a = xuansi_alloc(24), b = xuansi_alloc(24);
         snprintf(detail, sizeof detail, "a=%u b=%u", a, b);
-        check(a != 0 && a == b, "T02 args-slot reuse (§3.1)", detail);
+        check(a != 0 && a == b, "T02 args-slot reuse", detail);
         check(xuansi_alloc(0) == 0, "T02b alloc(0) refused", "");
         uint32_t c = xuansi_alloc(200);
         snprintf(detail, sizeof detail, "c=%u want=%u", c, LIN_HEAP_OFF + 8);
         check(c == LIN_HEAP_OFF + 8, "T02c large alloc -> heap_buf-based bump "
-              "(P3-T12 rider: no bare .rodata-range offsets)", detail);
+              "(no bare .rodata-range offsets)", detail);
     }
 
     /* T03: info before any init — honest empty state */

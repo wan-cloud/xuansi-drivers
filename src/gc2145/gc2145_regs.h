@@ -1,6 +1,6 @@
 /*
  * gc2145_regs.h — GC2145 register knowledge for the gc2145 wasm
- * sensor-profile module (B12-T5; kind=sensor-profile, abi=2).
+ * sensor-profile module (kind=sensor-profile, abi=2).
  *
  * Canonical home: wan-cloud/xuansi-drivers (src/gc2145/).
  *
@@ -40,7 +40,7 @@
 
 #include <stdint.h>
 
-/* ---- device constants (B12-T5 brief, verbatim) ---- */
+/* ---- device constants ---- */
 
 #define GC2145_SCCB_ADDR   0x3Cu   /* 7-bit SCCB slave address */
 #define GC2145_PID         0x2145u /* CHIP_ID_HIGH<<8 | CHIP_ID_LOW */
@@ -106,26 +106,26 @@ static const uint8_t gc2145_init_regs[GC2145_INIT_REGS_N][2] = {
     {0x0f, 0x06}, //width
     {0x10, 0x52},
 
-    {0x12, 0x2e}, //sh_delay 太短 YUV出图异常
+    {0x12, 0x2e}, //sh_delay too short: YUV output anomalies
     {0x17, 0x14}, //CISCTL Mode1 [1:0]mirror flip
     {0x18, 0x22}, //sdark mode
     {0x19, 0x0f}, // AD pipe number
     {0x1a, 0x01}, //AD manual switch mode
 
     {0x1b, 0x4b}, //48 restg Width,SH width
-    {0x1c, 0x07}, //06  帧率快后，横条纹 //12 //TX Width,Space Width
+    {0x1c, 0x07}, //06  horizontal stripes once the frame rate rises //12 //TX Width,Space Width
     {0x1d, 0x10}, //double reset
-    {0x1e, 0x88}, //90//98 //fix  竖线//Analog Mode1,TX high,Coln_r
+    {0x1e, 0x88}, //90//98 //fix  vertical lines//Analog Mode1,TX high,Coln_r
     {0x1f, 0x78}, //78 //38 //18 //Analog Mode2,txlow
     {0x20, 0x03}, //07 //Analog Mode3,comv,ad_clk mode
-    {0x21, 0x40}, //10//20//40 //fix 灯管横条纹
-    {0x22, 0xa0}, //d0//f0 //a2 //Vref vpix  FPN严重
+    {0x21, 0x40}, //10//20//40 //fix fluorescent-light horizontal stripes
+    {0x22, 0xa0}, //d0//f0 //a2 //Vref vpix  severe FPN
     {0x24, 0x1e},
     {0x25, 0x01}, //col sel
     {0x26, 0x10}, //Analog PGA gain1
     {0x2d, 0x60}, //40//40 //txl drv mode
     {0x30, 0x01}, //Analog Mode4
-    {0x31, 0x90}, //b0//70 // Analog Mode7 [7:5]rsgh_r灯管横条纹[4:3]isp_g
+    {0x31, 0x90}, //b0//70 // Analog Mode7 [7:5]rsgh_r fluorescent-light stripes[4:3]isp_g
     {0x33, 0x06}, //03//02//01 //EQ_hstart_width
     {0x34, 0x01},
 //
@@ -287,7 +287,7 @@ static const uint8_t gc2145_init_regs[GC2145_INIT_REGS_N][2] = {
 ///////////// ASDE ////////////////////////
 /////////////////////////////////////////////////
     {0xfe, 0x01}, //page 1
-    {0x21, 0x14}, //luma_value_div_sel(分频，与0xef呈2倍关系，增大1，0xef的值减小1倍)
+    {0x21, 0x14}, //luma_value_div_sel (divider: 2x relation with 0xef; +1 here halves 0xef's value)
 //ff  ef  luma_value read_only
 
     {0xfe, 0x02}, //page2

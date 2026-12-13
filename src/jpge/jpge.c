@@ -2,7 +2,7 @@
  * jpge.c — wasm JPEG codec module (kind=codec; jpge@2.0.0, the
  * recarved ABI 1).
  *
- * The formal successor of the B12-P0 calibration artifact (0.1.0 —
+ * The formal successor of the calibration artifact (0.1.0 —
  * deliberately never indexed): same vendored encoder core, renamed
  * onto the abi=2 host face (cam_frame_get carries the geometry OUT
  * with the frame — grab no longer asks a separate info call), plus
@@ -60,22 +60,22 @@
  * surface as {error:...} maps (module-side errors; host refusals —
  * camera off, frame over cap — still raise the host's rt exception).
  *
- * HONEST interp risk (B12-P0 measured; the VM-task TWDT kills a
+ * HONEST interp risk (measured on the board; the VM-task TWDT kills a
  * single wasm call > 5s): VGA q80 encode ~15s+, QVGA q60 ~3.9s on
  * the fast-interp engine. shot() deliberately stays ONE call — VGA
  * shots WILL trip the TWDT on interp; QVGA at q<=60 is the measured
- * interp-safe class. The resolution is the AOT track (P3; the .aot is
+ * interp-safe class. The resolution is the AOT track (the .aot is
  * hash-recorded in meta), NOT slice APIs (deliberate YAGNI —
- * re-evaluate with real-scene frames in the board batch). enc_ms
+ * re-evaluate with real-scene frames in a board run). enc_ms
  * keeps the cost visible per call.
  *
  * Linear-memory budget (VGA-capable static layout, carried from the
- * P0 artifact):
+ * calibration artifact):
  *   frame RGB565 614,400 + JPEG out 131,072 (the fw fmt2jpg buffer
  *   size) + jpge MCU pool 30,720 (VGA H2V2: 640*3*16) + scanline
  *   1,920 + heap 8,192 + args slot 128 + result 512 + wasm-ld 64KB
  *   stack ~= 852KB -> builds pin --initial-memory=917504 (14 pages;
- *   the B15 ABI 1 freeze pins max == initial). Everything is static .bss — WAMR
+ *   the ABI 1 freeze pins max == initial). Everything is static .bss — WAMR
  *   builtin malloc is unavailable (heap_size=0). The one dynamic
  *   allocation inside the encoder (the MCU line pool) is carved from
  * a fixed arena with its high-water tracked (jpge_pool_hw()): QVGA
@@ -84,7 +84,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-/* B15 ABI recarve (ruled 2026-11-11): the ABI number is 1 AGAIN — the
+/* ABI recarve (ruled 2026-11-11): the ABI number is 1 AGAIN — the
  * clean recarve; the old abi=1/abi=2 are retired with fw 0.5.0. This
  * module's import face (the cam family — cam_frame_get carries the
  * geometry out with the frame; the retired abi=1 camera_frame_get/
@@ -95,7 +95,7 @@
  * freeze: initial == max (the static-footprint admission contract),
  * i.e. build.sh pins --initial-memory=917504 --max-memory=917504 (the
  * pre-recarve artifact carried max=1MB and is honestly refused by the
- * fw 0.5.0 initial==max gate — retired with the wave-3 purge). */
+ * fw 0.5.0 initial==max gate — retired with the pre-recarve purge). */
 #include "xuansi_host.h"
 
 #ifndef XUANSI_ABI_OVERRIDE
@@ -123,9 +123,9 @@ uint8_t *xuansi_lin_base;
 #define XUANSI_OFF(p)  ((uint32_t)((size_t)(p) - (size_t)xuansi_lin_base))
 #define XUANSI_EXPORT(name) /* native: plain symbol, no wasm attribute */
 #define LIN_OUT_OFF    0x4000u             /* result marshal buffer */
-#define LIN_ARGS_OFF   0x6000u             /* reused args slot (§3.1) */
-#define LIN_HEAP_OFF   0x7000u             /* bump arena (P3-T1: alloc
-                                            * returns heap_buf+off now) */
+#define LIN_ARGS_OFF   0x6000u             /* reused args slot */
+#define LIN_HEAP_OFF   0x7000u             /* bump arena: alloc
+                                            * returns heap_buf+off */
 #define LIN_FRAME_OFF  0x10000u            /* VGA frame buffer */
 #define LIN_JPG_OFF    0xA8000u            /* JPEG output buffer */
 void xuansi_native_init(uint8_t *base);
@@ -136,7 +136,7 @@ void xuansi_native_init(uint8_t *base);
 #endif
 
 /* ---- in-linear-memory buffers (bump allocator; offset 0 reserved) ----
- * §3.1 args-slot convention (module-ABI.md): the host calls
+ * args-slot convention (module-ABI.md): the host calls
  * xuansi_alloc on EVERY call-with-args — small args (<= ARGS_SLOT_SZ)
  * reuse one fixed slot (safe: the fw host serializes every wasm call);
  * larger allocations keep the bump arena. */
@@ -153,7 +153,7 @@ static uint8_t args_slot[ARGS_SLOT_SZ] __attribute__((aligned(8)));
 static uint32_t heap_off = 8;
 #endif
 
-/* ---- geometry caps: QVGA..VGA (the P0 calibration framesizes) ---- */
+/* ---- geometry caps: QVGA..VGA (the calibration framesizes) ---- */
 #define MAX_W 640u
 #define MAX_H 480u
 #define FRAME_CAP (MAX_W * MAX_H * 2u)     /* 614,400B RGB565 */
@@ -183,8 +183,8 @@ static uint8_t out_buf[512] __attribute__((aligned(8)));
  * jpg_open allocates exactly one block (m_image_bpl_mcu * m_mcu_y =
  * w*3*16 bytes at H2V2: QVGA 15,360B, VGA 30,720B) and frees it at
  * deinit. A fixed arena + high-water mark serves it without any
- * allocator; the high-water is the P0 per-framesize memory readout
- * (asserted natively in test_jpge.c T09). */
+ * allocator; the high-water is the per-framesize memory readout
+ * (asserted natively by test_jpge.c's high-water check). */
 #define JPGE_POOL_SZ (MAX_W * 3u * 16u)    /* 30,720B (VGA H2V2 worst) */
 static uint8_t jpge_pool[JPGE_POOL_SZ] __attribute__((aligned(8)));
 static uint32_t jpge_pool_used;            /* live bytes (0 = free) */
@@ -234,8 +234,8 @@ XUANSI_EXPORT("xuansi_alloc")
 uint32_t xuansi_alloc(uint32_t n)
 {
     if (n == 0 || n > HEAP_SZ) return 0;
-    if (n <= ARGS_SLOT_SZ) return XUANSI_OFF(args_slot);   /* §3.1 reuse */
-    /* P3-T1 fix: bump allocations return addresses INSIDE heap_buf.
+    if (n <= ARGS_SLOT_SZ) return XUANSI_OFF(args_slot);   /* args-slot reuse */
+    /* bump allocations return addresses INSIDE heap_buf.
      * The historical code returned the bare arena offset (8..8192) —
      * a linear address in .rodata/.data/low-.bss territory (the s_*
      * Huffman constants live at 0x5F0..0x870!), so any >128B args write
@@ -455,11 +455,11 @@ uint64_t encode(uint32_t ptr, uint32_t len)
     int64_t q = jw_cfg_quality(XUANSI_IN(ptr), len);
     uint32_t pos = 0;
     /* geometry-validated no-frame guard: g_flen lives in .bss, which on
-     * the board's WAMR build boots with leftover PSRAM bytes (same class
-     * as the T8 FINDING-A dirty latch) — a bare g_flen==0 test would
-     * trust dirty state. Any garbage that fails the w*h*2 identity or
-     * the caps answers the honest "no frame" map instead of encoding
-     * noise. */
+     * the board's WAMR build boots with leftover PSRAM bytes (the same
+     * dirty-latch class the DHT regression gate covers) — a bare
+     * g_flen==0 test would trust dirty state. Any garbage that fails
+     * the w*h*2 identity or the caps answers the honest "no frame" map
+     * instead of encoding noise. */
     if (g_flen == 0 || g_fw == 0 || g_fh == 0 || g_fw > MAX_W
         || g_fh > MAX_H || g_flen != g_fw * g_fh * 2u) {
         pos = put_err(out_buf, pos, "no frame (grab first)");

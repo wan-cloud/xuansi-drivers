@@ -1,6 +1,6 @@
 /*
  * test_jpge.c — native unit test for the jpge codec module (stub
- * host). B12-P0 calibration -> B12-T6 formal abi=2 module.
+ * host): the formalized successor of the early calibration build.
  *
  * Build & run (host toolchain; the vendored encoder core is C++ so the
  * native seam is two TUs — the ONE place this deviates from the
@@ -129,7 +129,8 @@ void xuansi_stream_send(uint32_t *out, uint32_t buf_off, uint32_t len)
 
 /* ---- synthetic canvas -> staged frame ----------------------------
  * RGB565 pixel layout as the module decodes it: hi byte first
- * (fb[2i] = R4..G3, fb[2i+1] = G2..B0) — the GC2145 DVP wire order,
+ * (fb[2i] holds red[4:0] + green[5:3], fb[2i+1] green[2:0] +
+ * blue[4:0]) — the GC2145 DVP wire order,
  * identical to the fw's to_jpg rgb565_big_endian=true path. */
 
 static void canvas_px(uint32_t x, uint32_t y, uint16_t c)
@@ -140,7 +141,7 @@ static void canvas_px(uint32_t x, uint32_t y, uint16_t c)
     s_canvas[i + 1] = (uint8_t)(c & 0xFF);
 }
 
-/* gradient background + colored rects: the brief's synthetic pattern */
+/* gradient background + colored rects: the module's synthetic pattern */
 static void canvas_pattern(void)
 {
     for (uint32_t y = 0; y < s_h; y++)
@@ -417,7 +418,7 @@ int main(void)
     canvas_pattern();
 
     /* ---- T01 abi + allocator ---- */
-    check(xuansi_abi() == 1, "T01 xuansi_abi()==1 (the B15 recarve)", "");
+    check(xuansi_abi() == 1, "T01 xuansi_abi()==1 (the ABI recarve)", "");
     check(xuansi_alloc(0) == 0, "T01b alloc(0) refused", "");
 
     /* ---- T02 shot q80: full face + wire bytes (QVGA) ---- */
@@ -528,7 +529,7 @@ int main(void)
         s_camera_on = 1;
     }
 
-    /* ---- T09 memory high-water per framesize (the P0 number) ---- */
+    /* ---- T09 memory high-water per framesize (the calibration number) ---- */
     {
         uint32_t hw0 = jpge_pool_hw();
         call_mod(grab, "");
@@ -613,7 +614,7 @@ int main(void)
                   "3 chunks; consumed exactly 1 frame", detail);
     }
 
-    /* ---- T13 stream_raw VGA: 614,400B = 10 chunks (the T1-F1 shape) */
+    /* ---- T13 stream_raw VGA: 614,400B = 10 chunks ---- */
     {
         set_geom(640, 480);
         canvas_pattern();
@@ -639,7 +640,7 @@ int main(void)
     }
 
     /* ---- T14 stream_raw mid-stream TX full: honest truncation map
-     *      (sent = 4 chunks accepted of 10; T1-F5 resilience) ---- */
+     *      (sent = 4 chunks accepted of 10; partial-send resilience) ---- */
     {
         set_geom(640, 480);
         canvas_pattern();
@@ -694,9 +695,9 @@ int main(void)
 
     printf("---- test_jpge: %d checks, %d fail ----\n", checks, fails);
 
-    /* ground-truth dump (B12-P0 pixel-level verification): the module-
+    /* ground-truth dump (pixel-level verification): the module-
      * encoded JPEG of the synthetic pattern, for host-side PIL pixel
-     * checks (see the wave's HIL evidence). Rects at QVGA: red at
+     * checks (see the camera HIL evidence). Rects at QVGA: red at
      * (40,30)+80x40, green at (160,30)+80x40, blue at (120,120)+80x40
      * on the gradient. */
     if (getenv("JPGE_DUMP")) {

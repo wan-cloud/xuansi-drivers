@@ -1,5 +1,5 @@
 /*
- * trigpat.c — the T1 trigger-module reference (LA wave D, ABI 2).
+ * trigpat.c — the trigger-module reference (ABI 2).
  *
  * A bit-pattern window matcher for the sample (RLE) domain: fire when
  * the window's expanded samples contain `width` CONSECUTIVE samples
@@ -157,8 +157,9 @@ static uint32_t mp_put_int(uint8_t *p, uint32_t pos, uint64_t v)
     return pos;
 }
 
-/* config(ptr, len) -> [1]：msgpack [mask, value, width]（width 1..4096；
- * mask/value u8 域檢——域外＝原配置不動、回 [0]）。 */
+/* config(ptr, len) -> [1]: msgpack [mask, value, width] (width 1..4096;
+ * mask/value are u8-checked — an out-of-domain call leaves the previous
+ * config untouched and returns [0]). */
 XUANSI_EXPORT("config")
 uint64_t trigpat_config(uint32_t ptr, uint32_t len)
 {

@@ -1,6 +1,6 @@
 /*
  * gc2145.c — GC2145 DVP camera sensor-profile module (kind=
- * sensor-profile; B12-T5 — the "driver lives in wasm" thesis:
+ * sensor-profile — the "driver lives in wasm" thesis:
  * the whole bring-up sequence is module data + module code, the host
  * only supplies the raw i2c/cam natives).
  *
@@ -50,7 +50,7 @@
  * slot conflict, cam floor) surface as the host's wasm exception —
  * carried VERBATIM, never swallowed into an error map.
  *
- * Decisions (documented per the brief's open choices):
+ * Decisions:
  *   - i2c batching: PER-REGISTER i2c_write (582 x 2B transactions).
  *     The packed 1164B single write would fit the 4096B engine cap,
  *     but the GC2145 SCCB interface has no documented multi-register
@@ -64,17 +64,17 @@
  *
  * Memory: STATIC ONLY (the instance heap_size=0 lesson — WAMR builtin
  * malloc is unavailable). Table in .rodata, args-slot reuse per
- * module-ABI.md §3.1 (allocs <=128B share one fixed slot; the fw host
+ * module-ABI.md (allocs <=128B share one fixed slot; the fw host
  * serializes every wasm call so the reuse is race-free). out 2048 +
  * heap 512 + args 128 + io 4 + table 1164 ~= 3.9KB -> the frozen
- * default 262144B initial (4 pages; the B15 ABI 1 freeze pins
+ * default 262144B initial (4 pages; the ABI 1 freeze pins
  * max == initial).
  */
 
 #include <stdint.h>
 #include <stddef.h>
 
-/* B15 ABI recarve (ruled 2026-11-11): the ABI number is 1 AGAIN — the
+/* ABI recarve (ruled 2026-11-11): the ABI number is 1 AGAIN — the
  * clean recarve; the old abi=1/abi=2 are retired with fw 0.5.0. This
  * module's import face (the i2c + cam families) is fully inside the
  * recarved UNIFIED table — the old abi=2 additions were folded in —
@@ -84,7 +84,7 @@
  * admission contract), i.e. build.sh pins --initial-memory=262144
  * --max-memory=262144 (the pre-recarve artifact carried max=1MB and
  * is honestly refused by the fw 0.5.0 initial==max gate — retired
- * with the wave-3 purge). */
+ * with the pre-recarve purge). */
 #include "xuansi_host.h"
 #include "gc2145_regs.h"
 
@@ -105,10 +105,10 @@ uint8_t *xuansi_lin_base;
 #define XUANSI_OFF(p)  ((uint32_t)((size_t)(p) - (size_t)xuansi_lin_base))
 #define XUANSI_EXPORT(name) /* native: plain symbol, no wasm attribute */
 #define LIN_OUT_OFF    0x4000u             /* result marshal buffer */
-#define LIN_ARGS_OFF   0x6000u             /* reused args slot (§3.1) */
+#define LIN_ARGS_OFF   0x6000u             /* reused args slot */
 #define LIN_IO_OFF     0x6080u             /* 4B i2c write/probe io */
-#define LIN_HEAP_OFF   0x6200u             /* bump arena (P3-T12 rider:
-                                            * alloc returns heap_buf+off) */
+#define LIN_HEAP_OFF   0x6200u             /* bump arena: alloc returns
+                                            * heap_buf+off */
 void xuansi_native_init(uint8_t *base);
 #else
 #define XUANSI_IN(off) ((const uint8_t *)(uintptr_t)(off))
@@ -116,7 +116,7 @@ void xuansi_native_init(uint8_t *base);
 #define XUANSI_EXPORT(name) __attribute__((export_name(name)))
 #endif
 
-/* ---- in-linear-memory buffers (offset 0 reserved; §3.1 slot reuse) ---- */
+/* ---- in-linear-memory buffers (offset 0 reserved; args-slot reuse) ---- */
 
 #define HEAP_SZ 512
 #define ARGS_SLOT_SZ 128
@@ -127,12 +127,12 @@ static uint8_t *heap_buf;                  /* placed by xuansi_native_init() */
 static uint8_t *io_buf;                    /* 4B: write[0..1] / read[2] */
 static uint8_t *out_buf;                   /* result marshal buffer */
 #else
-/* P3-T12 rider (T2's routed item, ledwatch/jpge's fix applied):
- * heap_buf is REFERENCED now — the bump path returns heap_buf-based
- * addresses, not the bare offsets 8..512 it used to hand out (linear
- * addresses in .rodata/.data territory — and the unreferenced array
- * was optimized away, so those offsets pointed at real module state,
- * the register table included). No gc2145 face passes >128B args
+/* heap_buf is REFERENCED on purpose — the bump path returns
+ * heap_buf-based addresses, not the bare offsets 8..512 it used to
+ * hand out (linear addresses in .rodata/.data territory — and the
+ * unreferenced array was optimized away, so those offsets pointed
+ * at real module state, the register table included; ledwatch and
+ * jpge carry the same discipline). No gc2145 face passes >128B args
  * today; the loaded gun is closed anyway. */
 static uint8_t heap_buf[HEAP_SZ] __attribute__((aligned(8)));
 static uint8_t args_slot[ARGS_SLOT_SZ] __attribute__((aligned(8)));
@@ -146,18 +146,18 @@ static int st_on;                          /* a stream WE started is on */
 static int st_fs;                          /* 0 none / 1 QVGA / 2 VGA */
 
 /* host-out landing spots (linear .bss — the host writes them; wasm
- * stack slots sit on the execution page, out of the host's reach: §2.1) */
+ * stack slots sit on the execution page, out of the host's reach) */
 static uint32_t g_rc, g_w, g_h, g_pf, g_on, g_t0, g_t1;
 
 XUANSI_EXPORT("xuansi_alloc")
 uint32_t xuansi_alloc(uint32_t n)
 {
     if (n == 0 || n > HEAP_SZ) return 0;
-    if (n <= ARGS_SLOT_SZ) return XUANSI_OFF(args_slot);   /* §3.1 reuse */
+    if (n <= ARGS_SLOT_SZ) return XUANSI_OFF(args_slot);   /* args-slot reuse */
     uint32_t off = (heap_off + 7u) & ~(uint32_t)7u;
     if (off + n > HEAP_SZ) return 0;
     heap_off = off + n;
-    return XUANSI_OFF(heap_buf) + off;   /* P3-T12 rider: heap_buf-based */
+    return XUANSI_OFF(heap_buf) + off;   /* heap_buf-based */
 }
 
 XUANSI_EXPORT("xuansi_abi")
@@ -408,7 +408,7 @@ static uint64_t bring_up(int fs)
     write_table(gc2145_rgb565_regs, 2u);
 
     /* capture on — geometry decided by this profile, RGB565 (pixfmt 0,
-     * this wave's only format) */
+     * the only supported format) */
     g_rc = 0;
     cam_start(&g_rc, w, h, 0u);
     st_on = 1;

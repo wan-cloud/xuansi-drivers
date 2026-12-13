@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // verify_st7789_blit.mjs — st7789 external-blit window/.bss overlap regression
-// gate (P3-T2; B12-P1 T8 FINDING-B).
+// gate.
 //
 // Background: st7789@1.0.0's blit advertised a legal external source window
 // [8, 146944] — which covers the module's OWN statics (measured layout of the
 // shipped artifact: .rodata/.data [1024,1217) incl. every reply-map key
 // literal, scalars + args_slot + cmd_buf + the 115,200B fb up to 116600,
 // out_buf at 116608, stage_buf ending at 122752, wasm stack [122752,188288)).
-// The B12-P2 T8 consumer recipe (jpge.grab -> wasm.xfer -> st7789 @off8,
+// The consumer recipe (jpge.grab -> wasm.xfer -> st7789 @off8,
 // 115,200B -> blit(8)) therefore wrote the frame straight over .rodata and
 // the module-state scalars: the post-xfer blit reply came back with null-byte
 // keys (the "ok"/"bytes" literals were frame pixels now) and subsequent calls
@@ -47,7 +47,8 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
-const wasmPath = process.argv[2] ?? join(root, 'modules/st7789/2.0.0/st7789.wasm');
+const version = readFileSync(join(root, 'src/st7789/VERSION'), 'utf8').trim();
+const wasmPath = process.argv[2] ?? join(root, 'modules/st7789', version, 'st7789.wasm');
 
 const FB = 115200, LIN_END = 262144, CEIL = LIN_END - FB; // 146944
 
@@ -193,7 +194,7 @@ async function runScenario(name, dirtyPat) {
     `${name} S1b window nonempty under the frozen ceiling`,
     `xfer_lo=${xferLo} <= ${CEIL}`);
 
-  // S2: the T8 composition — host-side frame write at the floor, then blit
+  // S2: the composition — host-side frame write at the floor, then blit
   xfers.length = 0;
   m8.set(FRAME, xferLo);
   let ok = true, detail = '';
@@ -248,8 +249,8 @@ async function runScenario(name, dirtyPat) {
 const patterns = {
   clean:   null,                                   // control: pristine boot
   zero:    () => 0,                                // zeroed-.bss control
-  u32runs: (a) => (a % 4 === 0) ? 40 : 0,          // b12-p1 s2-module shape
-  counter: (a) => (a + 159) & 0xff,                // b12-p2 s1-recipe shape
+  u32runs: (a) => (a % 4 === 0) ? 40 : 0,          // stale u32-run leftovers
+  counter: (a) => (a + 159) & 0xff,                // stale counter leftovers
   msgpack: (a) => [0xdc, 0xa7, 0xaa, 0x91, 0x81, 98, 99, 100, 0x08][(a >> 2) % 9],
 };
 

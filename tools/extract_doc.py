@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""extract_doc.py — the doc.md -> meta.json embed pipeline (B15 W2-T3).
+"""extract_doc.py — the doc.md -> meta.json embed pipeline.
 
 The per-module, per-version documentation lives at
-modules/<name>/<ver>/doc.md (moved out of the top-level README in the
-same wave). This tool is the publish pipeline's embed step and the CI
-parity lock in one:
+modules/<name>/<ver>/doc.md (moved out of the top-level README).
+This tool is the publish pipeline's embed step and the CI parity
+lock in one:
 
   * doc.md's "Ops" table and "Measured" list are extracted into the
     meta.json `doc` field ({ops:[{name,args,result,semantics}],
@@ -16,8 +16,8 @@ parity lock in one:
   * meta.json's `footprint` field is parsed MECHANICALLY from the
     committed artifacts themselves (the .wasm memory section; the .aot
     INIT_DATA/TEXT/xuansi.literal sections) — a byte-faithful port of
-    the fw loader's parsers (xs_wasm.c, B15 W2-T1), so the admission
-    pre-check numbers can never drift from the bytes on the wire.
+    the fw loader's parsers (xs_wasm.c), so the admission pre-check
+    numbers can never drift from the bytes on the wire.
 
 Usage:
   extract_doc.py [--root REPO] [--update] [--check]
@@ -149,9 +149,9 @@ def parse_doc_md(text: str, src: str = "<doc.md>"):
 
 
 # --------------------------------------------------------------------------
-# artifact footprint parsing (ports of the fw loader's parsers — xs_wasm.c,
-# B15 W2-T1: the wasm memory section walk and the aot 4-aligned segment
-# walk. Numbers must agree with bench.wasm.info() on the board.)
+# artifact footprint parsing (ports of the fw loader's parsers — xs_wasm.c:
+# the wasm memory section walk and the aot 4-aligned segment walk. Numbers
+# must agree with bench.wasm.info() on the board.)
 # --------------------------------------------------------------------------
 
 def _leb(buf: bytes, pos: int):

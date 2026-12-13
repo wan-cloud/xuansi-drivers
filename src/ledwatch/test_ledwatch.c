@@ -28,7 +28,7 @@
 
 #include "ledwatch.c"   /* unity build: the module under test */
 
-/* fix1 RED seam: the args-slot macro arrives with the fix; a test-local
+/* args-slot RED seam: the args-slot macro arrives with the fix; a test-local
  * fallback keeps this file compilable against the pre-fix module (the
  * high-water assertion then fails / the arena exhausts — the RED evidence) */
 #ifndef ARGS_SLOT_SZ
@@ -79,7 +79,8 @@ void xuansi_cam_frame_get(uint32_t *len_out, uint32_t buf_off, uint32_t cap,
 
 /* ---- synthetic canvas -> staged frame ----
  * RGB565 pixel layout as ledwatch decodes it: hi byte first
- * (fb[2i] = R4..G3, fb[2i+1] = G2..B0) — the GC2145 DVP wire order.
+ * (fb[2i] holds red[4:0] + green[5:3], fb[2i+1] green[2:0] +
+ * blue[4:0]) — the GC2145 DVP wire order.
  * Pure-color constants and their BT.601 luma (ledwatch's integer
  * approximation, 5/6-bit components replicated into 8 bits):
  *   white 0xFFFF -> (255,255,255) luma 255
@@ -392,10 +393,10 @@ int main(void)
     reset_state(1);
 
     /* ---- T01 abi + allocator ---- */
-    check(xuansi_abi() == 1, "T01 xuansi_abi()==1 (the B15 recarve)", "");
+    check(xuansi_abi() == 1, "T01 xuansi_abi()==1 (the ABI recarve)", "");
     check(xuansi_alloc(0) == 0, "T01b alloc(0) refused", "");
     check(xuansi_alloc(200) == LIN_HEAP_OFF + 8,
-          "T01c large alloc -> heap_buf-based bump (P3-T12 rider: no bare "
+          "T01c large alloc -> heap_buf-based bump (no bare "
           ".rodata-range offsets)", "");
 
     /* ---- T02 single rect: exact bbox/area/means, defaults ---- */
@@ -658,7 +659,7 @@ int main(void)
               "T17 uint16-encoded cfg int decoded", "");
     }
 
-    /* ---- T18 (fix1) merged-label frame + min_area=0: no div-zero trap ----
+    /* ---- T18 merged-label frame + min_area=0: no div-zero trap ----
      * U-shape forces a pass-1 union: raster order creates two labels (the
      * arms' tops), the bottom bar merges them — the absorbed label becomes
      * a NON-ROOT whose lw_area stays 0 (a "ghost"). With min_area=0 the old
@@ -698,7 +699,7 @@ int main(void)
         check(ok, "T18b min_area=0 separated targets: both, no trap", "");
     }
 
-    /* ---- T19 (fix1) args-slot budget: polling calls must not exhaust the
+    /* ---- T19 args-slot budget: polling calls must not exhaust the
      * bump arena — small args (<=ARGS_SLOT_SZ) reuse a fixed slot; the
      * bump high-water must be stable across 1000 cfg'd calls ---- */
     {

@@ -11,8 +11,8 @@
 // ---
 // Vendored from esp32-camera 2.1.8 (conversions/jpge.cpp; Apache-2.0,
 // (c) Espressif Systems — the esp32-camera wrapper around the public-
-// domain jpge core) into xuansi-drivers src/jpge for the B12-P0
-// calibration module. This copy's ONLY changes (kept minimal so a diff
+// domain jpge core) into xuansi-drivers src/jpge. This copy's ONLY
+// changes (kept minimal so a diff
 // against the source tree stays reviewable):
 //   1. esp-idf/libc includes removed (<malloc.h>, "esp_heap_caps.h",
 //      <stdlib.h>, <stdio.h>, <stdarg.h>, <string.h>; <stdint.h> and
@@ -35,7 +35,8 @@
 //      output_stream hierarchy references operator delete, so the link
 //      needs the symbols to exist. Dead code in practice — nothing is
 //      dynamically allocated.
-//   6. B12-P1 T8 FINDING-A fix (jpge@1.0.0 DHT oversize): the esp32-camera
+//   6. Unconditional Huffman/quant table init (the jpge@1.0.0 DHT
+//      oversize fix): the esp32-camera
 //      copy latched its Huffman-table init behind `m_huff_initialized`
 //      (and the quant tables behind `m_last_quality`) — static .bss state
 //      assumed to boot zeroed. True in the fw-native process (IDF zeroes
@@ -70,7 +71,8 @@ extern "C" void *xs_memset(void *dst, int c, size_t n);
 namespace jpge {
 
     /* change (2): allocation routed to the module wrapper (static arena
-     * in jpge.c; high-water tracked there — the P0 memory readout). */
+     * in jpge.c; high-water tracked there — the per-framesize memory
+     * readout). */
     extern "C" void *jpge_wrap_alloc(size_t nSize);
     extern "C" void jpge_wrap_free(void *p);
     static inline void *jpge_malloc(size_t nSize) {
@@ -114,7 +116,7 @@ namespace jpge {
      * On the board's WAMR ESP-IDF build the .bss span boots with leftover
      * PSRAM bytes (os_mmap = heap_caps_malloc, never zeroed; see the
      * vendoring note) — a nonzero latch byte skipped the init and
-     * emit_dht() emitted garbage as BITS/VALS (the B12-P1 T8 FINDING-A
+     * emit_dht() emitted garbage as BITS/VALS (the observed
      * 640..3,500B DHT oversize). Every table below is now re-derived
      * unconditionally from the .rodata constants on EVERY encode. */
     static int32 m_quantization_tables[2][64];

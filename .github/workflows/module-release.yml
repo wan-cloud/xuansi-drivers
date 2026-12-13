@@ -1,6 +1,6 @@
 name: module-release
 
-# dist wave (2026-11-18): the release-is-the-module-version machinery.
+# The release-is-the-module-version machinery.
 # A tag m-<name>-<ver> cuts that version's release from the TAGGED
 # tree: the version's binary artifacts + doc.md + meta.json + the
 # regenerated index.json — the "every release carries index.json"
@@ -74,5 +74,5 @@ jobs:
           title="${GITHUB_REF_NAME}"
           test -n "$dir" && title="$dir"
           gh release create "${GITHUB_REF_NAME}" --title "$title" \
-            --notes "Dist-wave release cut by module-release.yml. Assets: the version's artifacts + doc.md + meta.json + the regenerated index.json (immutable once published — fixes ride a new version or an idx-<date> release)." \
+            --notes "Release cut by module-release.yml. Assets: the version's artifacts + doc.md + meta.json + the regenerated index.json (immutable once published — fixes ride a new version or an idx-<date> release)." \
             "$stage"/*

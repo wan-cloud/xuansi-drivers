@@ -9,7 +9,7 @@ Usage: verify_index.py <built-root> <committed-root> <index.json>
 index lists must exist with an exact sha256/bytes match — rebuilt from
 current sources when the scratch build produces that version, else (a
 historical entry, pinned beside a newer current version) verified in
-place against the committed artifact. Since P3-T12 the .aot is a
+place against the committed artifact. The .aot is a
 first-class deliverable (dual artifact: .wasm architecture-neutral +
 .aot per-target in the aot namespace), so the files[] check covers it
 HARD — and each meta.json's aot.<target> pin is cross-checked against
@@ -100,7 +100,7 @@ def main() -> int:
             continue
         meta = json.loads(meta_path.read_text())
 
-        # the aot namespace (P3-T12 dual artifacts): each target pin
+        # the aot namespace (dual artifacts): each target pin
         # must agree with the index's own files[] entry for that path
         # — two pins over one artifact, mechanically cross-checked so
         # a drifted edit on either side fails here, hard.

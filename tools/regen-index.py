@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""regen-index.py — regenerate index.json (schema v2, dist wave) from
+"""regen-index.py — regenerate index.json (schema v2) from
 the tree's modules/ plus the existing index's per-entry metadata.
 
 Every binary artifact (.wasm/.aot/.lua) gets an ABSOLUTE release-asset
