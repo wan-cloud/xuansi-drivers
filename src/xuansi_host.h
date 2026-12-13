@@ -37,9 +37,9 @@
  * pins the pair; the fw loader refuses initial != max shapes with the
  * bytes in the refusal). From the renumbering on the version axis is
  * single: module ABI and bench api_version are the SAME axis
- * (master ruling 2026-11-17: api_version pulled up to 2 alongside the
- * ABI 2 trigger-face ratification — the --@api driver gate requires 2
- * from that fw on; the module load gate stays {1,2}).
+ * (api_version pulled up to 2 together with the ABI 2 trigger face —
+ * the --@api driver gate requires 2 from that fw on; the module load
+ * gate stays {1,2}).
  */
 #ifndef XUANSI_ABI
 #define XUANSI_ABI 1
@@ -207,9 +207,9 @@ extern void xuansi_stream_send(uint32_t *out, uint32_t buf_off, uint32_t len);
  * and is unaffected. Number reuse note: the pre-renumbering abi=2 (the
  * I2C and camera host imports) had exactly this table minus this function —
  * surviving old-2 artifacts are a semantic subset of ABI 2 and load
- * unchanged. api_version = 2 (master ruling 2026-11-17, the axis
- * alignment riding this ABI 2 ratification: the bench Lua face is
- * unchanged, the --@api driver gate requires 2 from that fw on).
+ * unchanged. api_version = 2 (raised from 1 alongside the ABI 2
+ * trigger face — one contract axis: the bench Lua face is unchanged,
+ * the --@api driver gate requires 2 from that fw on).
  *
  * The one mechanical-convention divergence: la_window_get returns u32
  * DIRECTLY (the ABI 1 void+out-param convention stays frozen for the

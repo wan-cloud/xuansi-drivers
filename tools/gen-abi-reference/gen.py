@@ -191,7 +191,8 @@ def render_md(ref: dict) -> str:
     abi = ref["abi"]
     L.append(f"**ABI {abi['version']}** — {abi['note']}")
     L.append("")
-    L.append(f"- load gate: {abi['load_gate_wave2']}")
+    L.append(f"- load gate: {abi['load_gate']}")
+    L.append(f"- load gate (fw < 0.5.0): {abi['load_gate_pre_0_5']}")
     L.append(f"- memory freeze: {abi['memory_freeze']}")
     L.append("")
 
