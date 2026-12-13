@@ -2,21 +2,26 @@
 """verify_vocab.py — public-repo vocabulary guard.
 
 This repository is public, so governance vocabulary must stay out of
-the tracked text entirely: neither banned token — nor the plural of
+the published text entirely: neither banned token — nor the plural of
 the first — may appear as a whole word (any case) anywhere in the
-tree. The two tokens are assembled by
-string concatenation below, so this guard never contains them
-literally and cannot trip on its own source.
+tree. The two tokens are assembled by string concatenation below, so
+this guard never contains them literally and cannot trip on its own
+source.
 
-Every regular file is scanned as UTF-8 text (errors="replace"),
-case-insensitively, at whole-word granularity; binary files (any NUL
-byte), files over 2 MiB and anything that is not a regular file are
-skipped, as are the .git and .worktrees trees and this guard itself.
+The files checked are the ones git would publish: every tracked file
+plus the untracked ones git does not ignore (a new file is caught
+before it is ever committed; build output that .gitignore excludes is
+not prose). Outside a git checkout the whole tree is walked instead,
+skipping the .git and .worktrees trees. Each file is read as UTF-8
+text (errors="replace"), case-insensitively, at whole-word
+granularity; this guard itself, binary files (any NUL byte), files
+over 2 MiB and anything that is not a regular file are skipped.
 
 Exit codes: 0 = clean, 1 = hits found, 2 = tool error.
 """
 import os
 import re
+import subprocess
 import sys
 
 MAX_BYTES = 2 * 1024 * 1024
@@ -28,39 +33,76 @@ PATTERN = re.compile(
 )
 
 
-def scan(root: str, guard: str) -> int:
-    def walk_error(err: OSError) -> None:
+def git_files(root):
+    """The files git would publish, as (repo root, relative paths);
+    (None, None) outside a git checkout or without git."""
+    try:
+        top = subprocess.run(
+            ["git", "-C", root, "rev-parse", "--show-toplevel"],
+            capture_output=True, text=True, errors="surrogateescape",
+            check=True,
+        ).stdout.strip()
+        names = subprocess.run(
+            ["git", "-C", top, "ls-files", "-z", "--cached", "--others",
+             "--exclude-standard"],
+            capture_output=True, text=True, errors="surrogateescape",
+            check=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None, None
+    if not top:
+        return None, None
+    return top, [n for n in names.split("\0") if n]
+
+
+def walk_files(root):
+    """Every file below root, skipping the .git and .worktrees trees."""
+
+    def raise_error(err):
         raise err
 
-    hits = 0
-    for dirpath, dirnames, filenames in os.walk(root, onerror=walk_error):
-        dirnames[:] = sorted(d for d in dirnames if d not in (".git", ".worktrees"))
+    for dirpath, dirnames, filenames in os.walk(root, onerror=raise_error):
+        dirnames[:] = sorted(
+            d for d in dirnames if d not in (".git", ".worktrees")
+        )
         for name in sorted(filenames):
-            path = os.path.join(dirpath, name)
-            if os.path.abspath(path) == guard:
-                continue
-            if not os.path.isfile(path):
-                continue  # FIFOs, sockets, dangling links: not tracked text
-            if os.path.getsize(path) > MAX_BYTES:
-                continue
-            with open(path, "rb") as f:
-                data = f.read()
-            if b"\0" in data:
-                continue
-            text = data.decode("utf-8", errors="replace")
-            for lineno, line in enumerate(text.splitlines(), 1):
-                if PATTERN.search(line):
-                    rel = os.path.relpath(path, root)
-                    print(f"VOCAB {rel}:{lineno}: {line.strip()}")
-                    hits += 1
+            yield os.path.join(dirpath, name)
+
+
+def scan(root: str) -> int:
+    top, names = git_files(root)
+    if names is None:
+        base = root
+        paths = walk_files(root)
+    else:
+        base = top
+        paths = (os.path.join(top, n) for n in names)
+    guard = os.path.abspath(__file__)
+    hits = 0
+    for path in paths:
+        if os.path.abspath(path) == guard:
+            continue
+        if not os.path.isfile(path):
+            continue  # FIFOs, sockets, dangling links: not text
+        if os.path.getsize(path) > MAX_BYTES:
+            continue
+        with open(path, "rb") as f:
+            data = f.read()
+        if b"\0" in data:
+            continue
+        text = data.decode("utf-8", errors="replace")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            if PATTERN.search(line):
+                rel = os.path.relpath(path, base)
+                print(f"VOCAB {rel}:{lineno}: {line.strip()}")
+                hits += 1
     return hits
 
 
 def main() -> int:
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    guard = os.path.abspath(__file__)
     try:
-        hits = scan(root, guard)
+        hits = scan(root)
     except OSError as e:
         print(f"verify_vocab: tool error: {e}", file=sys.stderr)
         return 2
