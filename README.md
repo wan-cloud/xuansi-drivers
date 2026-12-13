@@ -21,8 +21,9 @@ meta). This table is the one-glance index:
 | [jpge](modules/jpge/2.0.1/doc.md) | 2.0.1 | production | codec | camera frames → JPEG or raw RGB565 out the stream — the first `codec` module |
 | [trigpat](modules/trigpat/1.0.1/doc.md) | 1.0.1 | production | trigger | the trigger-module reference — bit-pattern window matcher for `la.*_arm trig.kind="module"` (the first ABI 2 module) |
 
-Every entry is **recarved ABI 1** (initial == max memory): all
-four require fw >= 0.5.0
+Four entries — `gc2145`, `jpge`, `ledwatch`, `st7789` — are
+**recarved ABI 1** (initial == max memory) and each requires
+fw >= 0.5.0
 (`fw_compat.wasm ">=0.5.0"`), and every pre-recarve artifact is
 retired — purged from the tree and the index (git history keeps
 them), honestly refused by the fw 0.5.0 loader, never silently
@@ -30,13 +31,14 @@ substituted. **trigpat@1.0.1 is the ABI 2 exception-by-addition**:
 same initial==max shape, one extra host import
 (`la_window_get`) — see "Trigger modules" below; it needs the
 loader gate `{1,2}` (fw_compat `">=0.7.1"` — the 2026-11-17
-ruling aligned v11/ABI 2/api_version 2, but npm 0.7.0 shipped
+alignment moved protocol_ver to 11, ABI to 2, and api_version to
+2, but npm 0.7.0 shipped
 on the old lineage with load gate `{1}`; the gate-{1,2} train first
 ships as fw 0.7.1; the interp `.wasm`
 lane works on any gate-{1,2} fw).
 
-**hello and hclock are retired (ruled 2026-11-17: the two
-test modules are removed).** Their module trees, index entries and
+**hello and hclock are retired (the two
+test modules were removed on 2026-11-17).** Their module trees, index entries and
 sources are gone from the tip (git history keeps them); the
 firmware's frozen `tools/wasm/hello.c` copy stays in the fw repo as
 ABI-freeze build evidence and keeps carrying the retired-import
@@ -71,7 +73,7 @@ A module is a `wasm32` build (wasi-sdk, no WASI imports) that:
   through out-parameters into the module's linear memory; errors
   surface as wasm exceptions.
 
-**The recarve (ruled 2026-11-11)**: the ABI number is **1
+**The recarve (2026-11-11)**: the ABI number is **1
 again** — a clean recarve. The old abi=1 and abi=2 are retired with
 fw 0.5.0 (the retirement shipped with the fw 0.5.0 cutover; until
 then the load gate still accepted {1,2}). The recarved 1 is the
@@ -82,8 +84,8 @@ footprint for the memory-admission budget — the fw loader refuses
 `initial != max` and max-absent shapes with the bytes in the
 refusal). One contract axis from here on: module ABI and bench
 `api_version` are the same axis (recarved at 1; the 2026-11-17
-ruling pulled `api_version` up to 2 with the ABI 2 trigger-face
-ratification — the module load gate stays {1,2}, the `--@api` driver
+ABI 2 trigger-face addition pulled `api_version` up to 2 — the
+module load gate stays {1,2}, the `--@api` driver
 gate requires 2 from fw 0.7.1 on).
 
 Limits (frozen): args/result msgpack ≤ 8192B, container depth ≤ 8,
@@ -115,8 +117,8 @@ accepts `{1,2}`; an ABI 1 module never imports `la_window_get` and is
 unaffected. Number reuse, honestly: the pre-recarve abi=2 (camera
 migration era) had exactly this table minus `la_window_get` — surviving
 old-2 artifacts are a semantic subset of ABI 2 and load unchanged.
-`api_version` = 2 (ruled 2026-11-17, the axis alignment riding
-this ratification: the bench Lua face is unchanged; the `--@api` driver
+`api_version` = 2 (aligned 2026-11-17, riding the
+same trigger-face addition: the bench Lua face is unchanged; the `--@api` driver
 gate requires 2 from fw 0.7.1 on — old `--@api 1` scripts are honestly
 refused).
 
@@ -166,7 +168,7 @@ semantics stay on the level arm.
 ## Delivery track: dual artifacts (`.wasm` + `.aot`)
 
 Every module ships **two** deliverable artifacts
-(the dual-product ruling):
+(the dual-product design):
 
 - **`.wasm`** — the interpreter bytecode, architecture-neutral. The
   repo's products are recarved-ABI-1 shaped (initial == max):
@@ -343,7 +345,7 @@ tools/verify_tcindex.py     # toolchain-index.json structure check
 
 Module sources have their canonical home in this repository since
 the ABI freeze (`hello.c` was the original migrant; hello/hclock
-themselves are retired — ruled 2026-11-17). The firmware's
+themselves are retired — removed 2026-11-17). The firmware's
 frozen `tools/wasm/hello.c` copy stays there as build evidence of the
 freeze, untracked by this repo's lifecycle.
 
@@ -380,7 +382,7 @@ The descriptive module kind (`"driver" | "sensor-profile" |
 module whose FACE is deliberately a test vector. The class is
 currently EMPTY: hello@2.0.0 — the canonical test-canary (it kept the
 retired camera imports on purpose, existing to be refused at link
-time) — was retired with hclock (ruled 2026-11-17); its
+time) — was retired with hclock (removed 2026-11-17); its
 retired-import refusal duty lives on in the fw repo's frozen
 `tools/wasm/hello.c` evidence copy. The criterion stays deliberate
 designation, not incidental test value (a superseded historical build

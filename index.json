@@ -133,7 +133,7 @@
    "meta_url": "https://github.com/wan-cloud/xuansi-drivers/releases/download/m-trigpat-1.0.1/meta.json",
    "fw_compat": {
     "wasm": ">=0.7.1",
-    "note": "ABI 2 trigger face (la_window_get) — needs the loader gate {1,2}; the interp .wasm lane also works. The 2026-11-17 ruling aligned v11/ABI 2/api_version 2, but npm 0.7.0 shipped 2026-11-16 on the old lineage (protocol 10, load gate {1} — it refuses ABI 2 modules); the gate-{1,2} train first ships as fw 0.7.1, hence the floor"
+    "note": "ABI 2 trigger face (la_window_get) — needs the loader gate {1,2}; the interp .wasm lane also works. The 2026-11-17 alignment moved protocol_ver to 11, ABI to 2, and api_version to 2, but npm 0.7.0 shipped 2026-11-16 on the old lineage (protocol 10, load gate {1} — it refuses ABI 2 modules); the gate-{1,2} train first ships as fw 0.7.1, hence the floor"
    },
    "src_commit": "9d89b450d1235964dc85cc4b5602de412ec74f0b"
   }
