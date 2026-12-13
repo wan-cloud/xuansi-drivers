@@ -30,8 +30,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
-const version = readFileSync(join(root, 'src/jpge/VERSION'), 'utf8').trim();
-const wasmPath = process.argv[2] ?? join(root, 'modules/jpge', version, 'jpge.wasm');
+const wasmPath = process.argv[2] ?? join(root, 'modules/jpge', readFileSync(join(root, 'src/jpge/VERSION'), 'utf8').trim(), 'jpge.wasm');
 const SHOTS = Math.max(10, parseInt(process.argv[3] ?? '12', 10));
 
 // ---- parse the wasm: last data-segment end (=> .bss start) and the

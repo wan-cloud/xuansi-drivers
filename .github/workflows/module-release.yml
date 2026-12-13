@@ -5,14 +5,15 @@ name: module-release
 # tree: the version's binary artifacts + doc.md + meta.json + the
 # regenerated index.json — the "every release carries index.json"
 # invariant (releases/latest/download/index.json stays stable). The
-# regenerated index commits back to main (the tree is the authoring
-# source; the release is the serving face).
+# regenerated index.json is uploaded as a release asset alongside the
+# module assets (main already carries the committed index.json; the
+# release is the serving face).
 #
 # A tag idx-<date> cuts an index-only release (the fw_compat drift
 # path): regenerate + release, no module assets.
 #
-# GITHUB_TOKEN writes this same repo's releases and pushes the index
-# commit — no cross-repo credentials here.
+# GITHUB_TOKEN writes this same repo's releases — no cross-repo
+# credentials here.
 
 on:
   push:

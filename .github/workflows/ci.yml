@@ -246,7 +246,7 @@ jobs:
           done
           test "$found" -eq 1
 
-  # The doc/meta parity lock — no toolchain needed, so this
+  # The doc/meta/index parity lock — no toolchain needed, so this
   # leg fails fast (before the ~1h build) on any drift.
   generated:
     runs-on: ubuntu-latest
@@ -255,5 +255,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: doc.md <-> meta doc/release/footprint parity (extract_doc)
         run: python3 tools/extract_doc.py --check
+      - name: index.json artifact + doc/meta pins (verify_index)
+        run: python3 tools/verify_index.py modules modules index.json
       - name: abi-reference drift-lock (gen-abi-reference)
         run: python3 tools/gen-abi-reference/gen.py --check

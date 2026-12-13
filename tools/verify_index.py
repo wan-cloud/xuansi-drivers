@@ -14,6 +14,9 @@ first-class deliverable (dual artifact: .wasm architecture-neutral +
 .aot per-target in the aot namespace), so the files[] check covers it
 HARD — and each meta.json's aot.<target> pin is cross-checked against
 the matching files[] entry (two pins, one artifact, zero drift).
+Each entry's v2 doc pin (doc_url / doc_sha256 / doc_bytes) is verified
+against the committed modules/<name>/<ver>/doc.md, and a meta_url pin
+requires the committed modules/<name>/<ver>/<name>.meta.json to exist.
 Historical auxiliary entries (pre-v3 metas) are compared the same way
 (a mismatch is reported but only fails the run when --strict is
 given, because those stock-wamrc outputs were only reproducible across
@@ -93,11 +96,45 @@ def main() -> int:
                 fails += 1
             seen.add(rel)
 
-        # auxiliary artifacts recorded in the module's meta.json
+        # v2 doc pin: doc_url/doc_sha256/doc_bytes pin the release
+        # doc.md; the committed modules/<n>/<v>/doc.md must carry the
+        # pinned bytes exactly (the release serves that same file).
         ver = mod["version"]
+        if any(k in mod for k in ("doc_url", "doc_sha256", "doc_bytes")):
+            doc_rel = f"modules/{mod['name']}/{ver}/doc.md"
+            doc_path = committed / mod["name"] / ver / "doc.md"
+            if not doc_path.is_file():
+                print(f"FAIL doc  {doc_rel}: pinned in the index, "
+                      f"missing from the committed tree", file=sys.stderr)
+                fails += 1
+            else:
+                h = sha256(doc_path)
+                ok = (h == mod.get("doc_sha256")
+                      and doc_path.stat().st_size == mod.get("doc_bytes"))
+                print(f"{'OK  ' if ok else 'DIFF'} doc  {doc_rel}: {h} "
+                      f"({doc_path.stat().st_size}B)")
+                if not ok:
+                    print(f"     index says doc_sha256="
+                          f"{mod.get('doc_sha256')} doc_bytes="
+                          f"{mod.get('doc_bytes')}", file=sys.stderr)
+                    fails += 1
+
+        # v2 meta pin: meta_url points at the release meta.json; the
+        # committed per-version meta.json must exist (the auxiliary
+        # cross-checks below read it).
         meta_path = committed / mod["name"] / ver / f"{mod['name']}.meta.json"
+        if "meta_url" in mod:
+            if not meta_path.is_file():
+                print(f"FAIL meta modules/{mod['name']}/{ver}/"
+                      f"{mod['name']}.meta.json: pinned in the index, "
+                      f"missing from the committed tree", file=sys.stderr)
+                fails += 1
+            else:
+                print(f"OK   meta modules/{mod['name']}/{ver}/"
+                      f"{mod['name']}.meta.json")
         if not meta_path.is_file():
             continue
+        # auxiliary artifacts recorded in the module's meta.json
         meta = json.loads(meta_path.read_text())
 
         # the aot namespace (dual artifacts): each target pin

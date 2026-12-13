@@ -47,8 +47,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
-const version = readFileSync(join(root, 'src/st7789/VERSION'), 'utf8').trim();
-const wasmPath = process.argv[2] ?? join(root, 'modules/st7789', version, 'st7789.wasm');
+const wasmPath = process.argv[2] ?? join(root, 'modules/st7789', readFileSync(join(root, 'src/st7789/VERSION'), 'utf8').trim(), 'st7789.wasm');
 
 const FB = 115200, LIN_END = 262144, CEIL = LIN_END - FB; // 146944
 

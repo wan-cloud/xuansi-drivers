@@ -1,13 +1,14 @@
 /*
  * gc2145_regs.h — GC2145 register knowledge for the gc2145 wasm
- * sensor-profile module (kind=sensor-profile, abi=2).
+ * sensor-profile module (kind=sensor-profile, ABI 1).
  *
  * Canonical home: wan-cloud/xuansi-drivers (src/gc2145/).
  *
  * gc2145_init_regs transcribed from espressif/esp32-camera 2.1.8
  * gc2145.c / gc2145_settings.h (Apache-2.0; the public upstream
- * espressif/esp32-camera release). Pairs and
- * source comments are carried VERBATIM (diff-reviewable); the only
+ * espressif/esp32-camera release). Register pairs are
+ * carried VERBATIM (diff-reviewable; upstream Chinese register
+ * comments translated to English); the only
  * representation changes, all mechanical:
  *   - uint16_t pairs -> uint8_t pairs (every real reg and value fits
  *     8 bits; the 0x0000 REGLIST_TAIL sentinel is dropped in favor of

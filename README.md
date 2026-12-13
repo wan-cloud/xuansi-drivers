@@ -353,17 +353,23 @@ freeze, untracked by this repo's lifecycle.
 
 ```json
 {
-  "index_ver": 1,
+  "index_ver": 2,
   "modules": [
     {
       "name": "st7789",
-      "kind": "production",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "abi": 1,
+      "kind": "production",
       "files": [
-        { "path": "modules/st7789/2.0.0/st7789.wasm",
-          "sha256": "<hex>", "bytes": 6891 }
+        { "url": "https://github.com/wan-cloud/xuansi-drivers/releases/download/m-st7789-2.0.1/st7789.aot",
+          "sha256": "<hex>", "bytes": 24012, "target": "esp32s3" },
+        { "url": "https://github.com/wan-cloud/xuansi-drivers/releases/download/m-st7789-2.0.1/st7789.wasm",
+          "sha256": "<hex>", "bytes": 13487 }
       ],
+      "doc_url": "https://github.com/wan-cloud/xuansi-drivers/releases/download/m-st7789-2.0.1/doc.md",
+      "doc_sha256": "<hex>",
+      "doc_bytes": 7041,
+      "meta_url": "https://github.com/wan-cloud/xuansi-drivers/releases/download/m-st7789-2.0.1/meta.json",
       "fw_compat": { "wasm": ">=0.5.0" },
       "src_commit": "<git commit of src/st7789/st7789.c>"
     }

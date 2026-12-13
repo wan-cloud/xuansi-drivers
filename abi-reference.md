@@ -5,7 +5,7 @@ Generated single-source from `src/xuansi_host.h` (the symbol face — the module
 **ABI 1** — ABI 1 is the 2026-11-11 renumbering: one contract axis — module ABI and bench api_version are the SAME axis (api_version pulled up to 2 together with the ABI 2 trigger face). The old abi=1/abi=2 numbers are retired with fw 0.5.0; the renumbered table is the unified host table (the i2c x4 + cam x5 families included, the retired camera_* names gone) plus the initial==max memory freeze. Before fw 0.5.0 both {1,2} still load.
 
 - load gate: {1,2} (the logic-analyzer trigger addition, fw >= 0.7.1): 1 = the 2026-11-11 renumbering (base table); 2 = 1 + the la_window_get trigger face. Number reuse, honest: pre-renumbering abi=2 artifacts had exactly this table minus la_window_get (a semantic subset) and load unchanged. api_version = 2 (raised from 1 alongside the ABI 2 trigger face — one contract axis: the bench Lua face is unchanged, the --@api driver gate requires 2 from that fw on; old --@api 1 scripts are honestly refused)
-- load gate (fw < 0.5.0): {1,2} (fw < 0.5.0) — the fw >= 0.5.0 gate is {1} with the renumbered semantics
+- load gate (legacy): {1,2} (fw < 0.5.0) — the fw >= 0.5.0 gate is {1} with the renumbered semantics
 - memory freeze: a module's linear memory must declare max == initial (the static-footprint freeze; the fw loader refuses initial != max and max-absent shapes with the bytes in the refusal)
 
 ## host_table
