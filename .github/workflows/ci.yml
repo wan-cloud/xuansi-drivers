@@ -257,5 +257,7 @@ jobs:
         run: python3 tools/extract_doc.py --check
       - name: index.json artifact + doc/meta pins (verify_index)
         run: python3 tools/verify_index.py modules modules index.json
+      - name: public vocabulary (verify_vocab)
+        run: python3 tools/verify_vocab.py
       - name: abi-reference drift-lock (gen-abi-reference)
         run: python3 tools/gen-abi-reference/gen.py --check

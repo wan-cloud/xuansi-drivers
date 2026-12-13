@@ -110,7 +110,7 @@
 
 #include "xuansi_host.h"
 
-/* ABI recarve (ruled 2026-11-11): the ABI number is 1 AGAIN — the
+/* ABI recarve (2026-11-11): the ABI number is 1 AGAIN — the
  * clean recarve; the old abi=1/abi=2 are retired with fw 0.5.0. This
  * module's import face (spi_config/spi_xfer/gpio_set/delay_ms/millis)
  * is unchanged by the recarve — every symbol is in the unified table —
@@ -327,7 +327,7 @@ static uint32_t statics_end(void)
 XUANSI_EXPORT("xuansi_abi")
 uint32_t xuansi_abi(void)
 {
-    return XUANSI_ABI_OVERRIDE;   /* 1 — the RECARVED ABI 1 (ruled 2026-11-11);
+    return XUANSI_ABI_OVERRIDE;   /* 1 — the RECARVED ABI 1 (2026-11-11);
                                    * see the recarve note above the include */
 }
 

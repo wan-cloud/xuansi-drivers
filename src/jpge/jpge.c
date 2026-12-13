@@ -84,7 +84,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-/* ABI recarve (ruled 2026-11-11): the ABI number is 1 AGAIN — the
+/* ABI recarve (2026-11-11): the ABI number is 1 AGAIN — the
  * clean recarve; the old abi=1/abi=2 are retired with fw 0.5.0. This
  * module's import face (the cam family — cam_frame_get carries the
  * geometry out with the frame; the retired abi=1 camera_frame_get/
