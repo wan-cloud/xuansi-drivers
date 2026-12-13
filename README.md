@@ -15,18 +15,18 @@ meta). This table is the one-glance index:
 
 | module | version | release | kind | one-liner |
 |--------|---------|---------|------|-----------|
-| [ledwatch](modules/ledwatch/3.0.0/doc.md) | 3.0.0 | production | algorithm | QVGA camera frames → LED on/off regions (connected components), consumed by the closed-loop tasks |
-| [st7789](modules/st7789/2.0.0/doc.md) | 2.0.0 | production | driver | ST7789V 240x240 TFT panel over CS-less SPI — the first `driver` module |
-| [gc2145](modules/gc2145/2.0.0/doc.md) | 2.0.0 | production | sensor-profile | the GC2145 bring-up sequence as module data + code — the first abi=2 module (now the unified table) |
-| [jpge](modules/jpge/2.0.0/doc.md) | 2.0.0 | production | codec | camera frames → JPEG or raw RGB565 out the stream — the first `codec` module |
-| [trigpat](modules/trigpat/1.0.0/doc.md) | 1.0.0 | production | trigger | the trigger-module reference — bit-pattern window matcher for `la.*_arm trig.kind="module"` (the first ABI 2 module) |
+| [ledwatch](modules/ledwatch/3.0.1/doc.md) | 3.0.1 | production | algorithm | QVGA camera frames → LED on/off regions (connected components), consumed by the closed-loop tasks |
+| [st7789](modules/st7789/2.0.1/doc.md) | 2.0.1 | production | driver | ST7789V 240x240 TFT panel over CS-less SPI — the first `driver` module |
+| [gc2145](modules/gc2145/2.0.1/doc.md) | 2.0.1 | production | sensor-profile | the GC2145 bring-up sequence as module data + code — the first abi=2 module (now the unified table) |
+| [jpge](modules/jpge/2.0.1/doc.md) | 2.0.1 | production | codec | camera frames → JPEG or raw RGB565 out the stream — the first `codec` module |
+| [trigpat](modules/trigpat/1.0.1/doc.md) | 1.0.1 | production | trigger | the trigger-module reference — bit-pattern window matcher for `la.*_arm trig.kind="module"` (the first ABI 2 module) |
 
 Every entry is **recarved ABI 1** (initial == max memory): all
 four require fw >= 0.5.0
 (`fw_compat.wasm ">=0.5.0"`), and every pre-recarve artifact is
 retired — purged from the tree and the index (git history keeps
 them), honestly refused by the fw 0.5.0 loader, never silently
-substituted. **trigpat@1.0.0 is the ABI 2 exception-by-addition**:
+substituted. **trigpat@1.0.1 is the ABI 2 exception-by-addition**:
 same initial==max shape, one extra host import
 (`la_window_get`) — see "Trigger modules" below; it needs the
 loader gate `{1,2}` (fw_compat `">=0.7.1"` — the 2026-11-17

@@ -2,10 +2,10 @@
   "name": "jpge",
   "kind": "codec",
   "release": "production",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "abi": 1,
   "src_commit": "6875d6b959efc99c8513e6f02372ac4ae2a85e57",
-  "src": "src/jpge/jpge.c (+ src/jpge/jpge.cpp — vendored encoder core, change (6) de-latched table init)",
+  "src": "src/jpge/jpge.c (+ src/jpge/jpge.cpp — vendored encoder core, de-latched table init)",
   "imports": [
     "xuansi.millis",
     "xuansi.cam_frame_get",
@@ -15,12 +15,12 @@
     {
       "fn": "xuansi_abi",
       "signature": "() -> u32",
-      "desc": "abi version gate; returns 1 — the RECARVED ABI 1 (B15, 2026-11-11): the unified host table + the initial==max memory freeze (the cam-family import face — cam_frame_get carries w/h out with the frame — is the old abi=2 addition set folded into the unified table; zero retired camera_* names in the import table)"
+      "desc": "abi version gate; returns 1 — the RECARVED ABI 1 (2026-11-11): the unified host table + the initial==max memory freeze (the cam-family import face — cam_frame_get carries w/h out with the frame — is the old abi=2 addition set folded into the unified table; zero retired camera_* names in the import table)"
     },
     {
       "fn": "xuansi_alloc",
       "signature": "(u32 n) -> u32",
-      "desc": "linear-memory offset for the host-written msgpack args; 0 = refusal; <=128B calls reuse one fixed slot (§3.1)"
+      "desc": "linear-memory offset for the host-written msgpack args; 0 = refusal; <=128B calls reuse one fixed slot"
     },
     {
       "fn": "grab",
@@ -99,24 +99,24 @@
   "linear_memory": {
     "initial_bytes": 917504,
     "max_bytes": 917504,
-    "note": "14 pages: VGA frame 614.4KB + JPEG out 128KB + encoder MCU pool 30.7KB + scanline 1.9KB + heap/args/out + wasm-ld 64KB stack. Static allocation only — WAMR builtin malloc unavailable (heap_size=0); the encoder's single allocation (MCU line pool) is a fixed arena, high-water 15,360B QVGA / 30,720B VGA, asserted natively (T09)."
+    "note": "14 pages: VGA frame 614.4KB + JPEG out 128KB + encoder MCU pool 30.7KB + scanline 1.9KB + heap/args/out + wasm-ld 64KB stack. Static allocation only — WAMR builtin malloc unavailable (heap_size=0); the encoder's single allocation (MCU line pool) is a fixed arena, high-water 15,360B QVGA / 30,720B VGA, asserted natively."
   },
   "hardware": {
-    "consumes": "the bench camera stream (GC2145 DVP epoch; RGB565 hi-byte-first, QVGA 320x240 / VGA 640x480); bring-up is gc2145@1.0.0's job — this module claims no hardware of its own",
+    "consumes": "the bench camera stream (GC2145 DVP epoch; RGB565 hi-byte-first, QVGA 320x240 / VGA 640x480); bring-up is gc2145's job — this module claims no hardware of its own",
     "egress": "stream ch=2 frames host-stamped 'jpge' (JPEG for shot, raw RGB565 for stream_raw)",
-    "encoder_provenance": "vendored from espressif/esp32-camera 2.1.8 jpge (Apache-2.0; public upstream) — byte-identical conversion/subsampling/quality semantics to the board's former native frame2jpg path. P3-T1 (2026-11-10): change (6) — the Huffman/quant table init latches removed (unconditional per-encode re-derivation + sum(bits)<=256 legality gate); the board WAMR ESP-IDF build boots instance .bss dirty (os_mmap=heap_caps_malloc, never zeroed), and a dirty latch byte emitted garbage DHT tables (B12-P1 T8 FINDING-A: 640..3,500B segments vs legal <=~275B)."
+    "encoder_provenance": "vendored from espressif/esp32-camera 2.1.8 jpge (Apache-2.0; public upstream) — byte-identical conversion/subsampling/quality semantics to the board's former native frame2jpg path. One local change (2026-11-10): the Huffman/quant table init latches removed (unconditional per-encode re-derivation + sum(bits)<=256 legality gate); the board WAMR ESP-IDF build boots instance .bss dirty (os_mmap=heap_caps_malloc, never zeroed), and a dirty latch byte emitted garbage DHT tables (DHT segments of 640..3,500B vs legal <=~275B)."
   },
   "deliverable": {
-    "path": "modules/jpge/2.0.0/jpge.wasm",
+    "path": "modules/jpge/2.0.1/jpge.wasm",
     "sha256": "94fa31266814ae39f82f46da8a2a0212e5a5e86e5d0ea7bea1e8b065762667a8",
     "bytes": 28642
   },
   "aot": {
     "esp32s3": {
-      "path": "modules/jpge/2.0.0/jpge.aot",
+      "path": "modules/jpge/2.0.1/jpge.aot",
       "sha256": "2d52db47d719bfb21844a650f16c3612c5a148b5f9deb85a70ae68758221fc0e",
       "bytes": 83524,
-      "note": "toolchain-v3 surgery container (kind xuansi-surgery-wamrc: the wan-cloud WAMR fork xuansi/base-2.4.0 wamrc built against the wan-cloud llvm-project surgery branch xuansi/a3-surgery; frozen recipe --target=xtensa --cpu=esp32s3 --size-level=3). Split literal pool: TEXT literal_size=0 + the xuansi.literal CUSTOM section — fw 0.3.0+ classifies it SURGERY and places the code in PSRAM exec (no internal-SRAM budget gate); older fw honestly refuses (the pool section predates RELOCATION by construction). The recarved lane since the W3-T2 flip; the CI parity leg rebuilds it from the toolchain-v3 release wamrc and hard-compares the hash (single-source lock)."
+      "note": "toolchain-v3 surgery container (kind xuansi-surgery-wamrc: the wan-cloud WAMR fork xuansi/base-2.4.0 wamrc built against the wan-cloud llvm-project surgery branch xuansi/a3-surgery; frozen recipe --target=xtensa --cpu=esp32s3 --size-level=3). Split literal pool: TEXT literal_size=0 + the xuansi.literal CUSTOM section — fw 0.3.0+ classifies it SURGERY and places the code in PSRAM exec (no internal-SRAM budget gate); older fw honestly refuses (the pool section predates RELOCATION by construction). The recarved lane's deliverable; the CI parity leg rebuilds it from the toolchain-v3 release wamrc and hard-compares the hash (single-source lock)."
     }
   },
   "fw_compat": {

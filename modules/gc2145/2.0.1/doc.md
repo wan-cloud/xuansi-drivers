@@ -1,4 +1,4 @@
-<!-- doc.md — the per-module, per-version doc face (B15 W2.T3). tools/
+<!-- doc.md — the per-module, per-version doc face. tools/
      extract_doc.py machine-reads the "Ops" table and the "Measured" list
      into <name>.meta.json's doc/release fields; CI regenerates and diffs
      (parity lock — edit here, never in the meta). -->
@@ -7,10 +7,10 @@
 
 kind: sensor-profile
 release: production
-version: 2.0.0
+version: 2.0.1
 abi: 1
 
-The camera-migration wave's sensor profile: the whole "driver lives in
+The camera-migration era's sensor profile: the whole "driver lives in
 wasm" thesis — the host supplies only the raw i2c+cam natives (i2c×4 +
 cam×5); every register decision is module-owned:
 
@@ -32,7 +32,7 @@ bench.wasm.call("gc2145", "off")                       -- cam_stop, idempotent
 
 - `wasm_bytes` — 6905 — deliverable .wasm (interp lane); same size as the retired 1.0.0 build — the deltas are the abi constant (2 → 1) and the memory-section max (the freeze)
 - `aot_bytes` — 11904 — toolchain-v3 surgery .aot
-- `initial_memory_bytes` — 262144 — static memory only (instance heap_size=0: table in .rodata, §3.1 args-slot reuse; ~4KB used)
+- `initial_memory_bytes` — 262144 — static memory only (instance heap_size=0: table in .rodata, one fixed args-slot reused; ~4KB used)
 - `aot_text_bytes` — 8784 — surgery TEXT (PSRAM exec); board-verified info() trio on the pre-recarve twin (same sizes)
 - `aot_pool_bytes` — 460 — xuansi.literal split pool (same sizes as the pre-recarve twin)
 - `init_wall_ms` — ~2400 — sensor power-up + warmup delays (physics, not interpreter overhead); budget the eval call accordingly
@@ -48,16 +48,15 @@ bench.wasm.call("gc2145", "off")                       -- cam_stop, idempotent
 
 ## Notes
 
-- **Known claim asymmetry (F-3)**: the SCCB pins 4/5 i2c claim
+- **Known claim asymmetry**: the SCCB pins 4/5 i2c claim
   persists across `off()` (the i2c face has no release); it clears on
   session reset — meanwhile an op-path capture wanting those pins is
   refused with a message naming the pin and owner.
-- `fw_compat: {wasm >= 0.5.0}` — 2.0.0 is the B15 recarve: the
-  declaration returns to 1 and the memory face freezes initial ==
-  max; the import face (i2c×4 + cam×5) IS the recarved unified
-  table — the old abi=2 additions folded in, the retired camera
+- `fw_compat: {wasm >= 0.5.0}` — the 2.x line is the ABI-1
+  recarve: the declaration returns to 1 and the memory face freezes
+  initial == max; the import face (i2c×4 + cam×5) IS the recarved
+  unified table — the old abi=2 additions folded in, the retired camera
   names NOT imported.
-- Board exercise: B12-T8 (the module is native-tested against a fake
-  i2c host + programmable PID + trap channel: 40 checks; the bench
-  camera recipe that composes gc2145 + jpge is the repo README's
-  "Agent camera recipe").
+- The module is native-tested against a fake i2c host + programmable
+  PID + trap channel (40 checks); the bench camera recipe that composes
+  gc2145 + jpge is the repo README's "Agent camera recipe".

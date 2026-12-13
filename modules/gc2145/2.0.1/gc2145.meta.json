@@ -2,7 +2,7 @@
   "name": "gc2145",
   "kind": "sensor-profile",
   "release": "production",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "abi": 1,
   "src_commit": "6875d6b959efc99c8513e6f02372ac4ae2a85e57",
   "src": "src/gc2145/gc2145.c",
@@ -21,12 +21,12 @@
     {
       "fn": "xuansi_abi",
       "signature": "() -> u32",
-      "desc": "abi version gate; returns 1 — the RECARVED ABI 1 (B15, 2026-11-11): the unified host table + the initial==max memory freeze (the i2c/cam family imports are the old abi=2 additions folded into the unified table; no retired camera_* names)"
+      "desc": "abi version gate; returns 1 — the RECARVED ABI 1 (2026-11-11): the unified host table + the initial==max memory freeze (the i2c/cam family imports are the old abi=2 additions folded into the unified table; no retired camera_* names)"
     },
     {
       "fn": "xuansi_alloc",
       "signature": "(u32 n) -> u32",
-      "desc": "linear-memory offset for the host-written msgpack args; 0 = refusal; <=128B calls reuse one fixed slot (§3.1); larger bumps return heap_buf-based addresses (P3-T12 rider: the bare-offset era handed out .rodata-range offsets and heap_buf was optimized away)"
+      "desc": "linear-memory offset for the host-written msgpack args; 0 = refusal; <=128B calls reuse one fixed slot; larger bumps return heap_buf-based addresses (the early bare-offset design handed out .rodata-range offsets and heap_buf was optimized away)"
     },
     {
       "fn": "init",
@@ -91,7 +91,7 @@
   "linear_memory": {
     "initial_bytes": 262144,
     "max_bytes": 262144,
-    "note": "default 4 pages: ~4KB used (582x2 .rodata table + out 2048 + heap 512 + args 128 + io 4 + wasm-ld 64KB stack). Static allocation only — WAMR builtin malloc unavailable (heap_size=0, B12-T1 lesson)."
+    "note": "default 4 pages: ~4KB used (582x2 .rodata table + out 2048 + heap 512 + args 128 + io 4 + wasm-ld 64KB stack). Static allocation only — WAMR builtin malloc unavailable (heap_size=0; an early build's reliance on it failed at runtime)."
   },
   "hardware": {
     "sensor": "GC2145 DVP camera (bench camera epoch)",
@@ -102,16 +102,16 @@
     "register_knowledge": "transcribed from espressif/esp32-camera 2.1.8 (Apache-2.0; public upstream); pairs+comments verbatim, guarded natively by count 582 + FNV-1a32 0x89b1a596 derived from the upstream source"
   },
   "deliverable": {
-    "path": "modules/gc2145/2.0.0/gc2145.wasm",
+    "path": "modules/gc2145/2.0.1/gc2145.wasm",
     "sha256": "d08cc6f978d743791f5e323f2a8132ae6d674171a956f548aef91fcf5e13d8ba",
     "bytes": 6905
   },
   "aot": {
     "esp32s3": {
-      "path": "modules/gc2145/2.0.0/gc2145.aot",
+      "path": "modules/gc2145/2.0.1/gc2145.aot",
       "sha256": "3f7e9475605a8ebf9eebd938c55ad24d516cb3f383aad077cf7e796b93cef649",
       "bytes": 11904,
-      "note": "toolchain-v3 surgery container (kind xuansi-surgery-wamrc: the wan-cloud WAMR fork xuansi/base-2.4.0 wamrc built against the wan-cloud llvm-project surgery branch xuansi/a3-surgery; frozen recipe --target=xtensa --cpu=esp32s3 --size-level=3). Split literal pool: TEXT literal_size=0 + the xuansi.literal CUSTOM section — fw 0.3.0+ classifies it SURGERY and places the code in PSRAM exec (no internal-SRAM budget gate); older fw honestly refuses (the pool section predates RELOCATION by construction). The recarved lane since the W3-T2 flip; the CI parity leg rebuilds it from the toolchain-v3 release wamrc and hard-compares the hash (single-source lock)."
+      "note": "toolchain-v3 surgery container (kind xuansi-surgery-wamrc: the wan-cloud WAMR fork xuansi/base-2.4.0 wamrc built against the wan-cloud llvm-project surgery branch xuansi/a3-surgery; frozen recipe --target=xtensa --cpu=esp32s3 --size-level=3). Split literal pool: TEXT literal_size=0 + the xuansi.literal CUSTOM section — fw 0.3.0+ classifies it SURGERY and places the code in PSRAM exec (no internal-SRAM budget gate); older fw honestly refuses (the pool section predates RELOCATION by construction). The recarved lane's deliverable; the CI parity leg rebuilds it from the toolchain-v3 release wamrc and hard-compares the hash (single-source lock)."
     }
   },
   "fw_compat": {

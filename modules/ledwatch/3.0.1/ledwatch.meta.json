@@ -2,7 +2,7 @@
   "name": "ledwatch",
   "kind": "algorithm",
   "release": "production",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "abi": 1,
   "src_commit": "6875d6b959efc99c8513e6f02372ac4ae2a85e57",
   "src": "src/ledwatch/ledwatch.c",
@@ -13,12 +13,12 @@
     {
       "fn": "xuansi_abi",
       "signature": "() -> u32",
-      "desc": "abi version gate; returns 1 — the RECARVED ABI 1 (B15, 2026-11-11): the unified host table + the initial==max memory freeze (the cam-family import face — cam_frame_get carries w/h out with the frame — is the old abi=2 addition set folded into the unified table; zero retired camera_* names in the import table)"
+      "desc": "abi version gate; returns 1 — the RECARVED ABI 1 (2026-11-11): the unified host table + the initial==max memory freeze (the cam-family import face — cam_frame_get carries w/h out with the frame — is the old abi=2 addition set folded into the unified table; zero retired camera_* names in the import table)"
     },
     {
       "fn": "xuansi_alloc",
       "signature": "(u32 n) -> u32",
-      "desc": "linear-memory offset for the host-written msgpack args; 0 = refusal; larger bumps return heap_buf-based addresses (P3-T2 rider: the bare-offset era handed out .rodata-range offsets and heap_buf was optimized away)"
+      "desc": "linear-memory offset for the host-written msgpack args; 0 = refusal; larger bumps return heap_buf-based addresses (the early bare-offset design handed out .rodata-range offsets and heap_buf was optimized away)"
     },
     {
       "fn": "analyze",
@@ -42,7 +42,7 @@
       "aot_text_bytes": 11520,
       "aot_pool_bytes": 244,
       "max_memory_bytes": 720896,
-      "coload_note": "the 2026-11-09 board measured gc2145 + jpge + ledwatch + st7789 co-resident in the 2MB pool (pre-admission-era bookkeeping); under the B15 admission account that four-way set sums to 2,162,688B > the 2,097,152B budget and is honestly refused with the arithmetic"
+      "coload_note": "the 2026-11-09 board measured gc2145 + jpge + ledwatch + st7789 co-resident in the 2MB pool (pre-admission-era bookkeeping); under the admission account that four-way set sums to 2,162,688B > the 2,097,152B budget and is honestly refused with the arithmetic"
     }
   },
   "footprint": {
@@ -61,19 +61,19 @@
   "linear_memory": {
     "initial_bytes": 720896,
     "max_bytes": 720896,
-    "note": "11 wasm pages: CCL working set ~627KB (frame 153600 + u16 label map 153600 + parent 76804 + area 153608 + selected map 76804 + heap 8192 + result 4096) + wasm-ld 64KB stack. Since B15 the honest bound is the admission account's SUM against the 2,097,152B budget with the arithmetic in the refusal: ledwatch + a 262,144B default module = 983,040B fits with room; the pre-B15 'two ledwatch instances refused out-of-memory' observation was the old pool bookkeeping — under the account two ledwatch (1,441,792B) pass the pre-check and the loader's own allocation remains the last-line truth (never design against the pool's last byte; doc.md's coload_note carries the working sets)."
+    "note": "11 wasm pages: CCL working set ~627KB (frame 153600 + u16 label map 153600 + parent 76804 + area 153608 + selected map 76804 + heap 8192 + result 4096) + wasm-ld 64KB stack. Since the recarve the honest bound is the admission account's SUM against the 2,097,152B budget with the arithmetic in the refusal: ledwatch + a 262,144B default module = 983,040B fits with room; the pre-recarve 'two ledwatch instances refused out-of-memory' observation was the old pool bookkeeping — under the account two ledwatch (1,441,792B) pass the pre-check and the loader's own allocation remains the last-line truth (never design against the pool's last byte; doc.md's coload_note carries the working sets)."
   },
   "deliverable": {
-    "path": "modules/ledwatch/3.0.0/ledwatch.wasm",
+    "path": "modules/ledwatch/3.0.1/ledwatch.wasm",
     "sha256": "ebe70c1997d9706872f2f32f09dcfc871ac1a45a192efd7b0ff9f8bb32b06f46",
     "bytes": 7537
   },
   "aot": {
     "esp32s3": {
-      "path": "modules/ledwatch/3.0.0/ledwatch.aot",
+      "path": "modules/ledwatch/3.0.1/ledwatch.aot",
       "sha256": "e5d6e0311f64c78a14e68b3a6736dde5a3ef18c32c1af5f502f4b56006bb3e68",
       "bytes": 12744,
-      "note": "toolchain-v3 surgery container (kind xuansi-surgery-wamrc: the wan-cloud WAMR fork xuansi/base-2.4.0 wamrc built against the wan-cloud llvm-project surgery branch xuansi/a3-surgery; frozen recipe --target=xtensa --cpu=esp32s3 --size-level=3). Split literal pool: TEXT literal_size=0 + the xuansi.literal CUSTOM section — fw 0.3.0+ classifies it SURGERY and places the code in PSRAM exec (no internal-SRAM budget gate); older fw honestly refuses (the pool section predates RELOCATION by construction). The recarved lane since the W3-T2 flip; the CI parity leg rebuilds it from the toolchain-v3 release wamrc and hard-compares the hash (single-source lock)."
+      "note": "toolchain-v3 surgery container (kind xuansi-surgery-wamrc: the wan-cloud WAMR fork xuansi/base-2.4.0 wamrc built against the wan-cloud llvm-project surgery branch xuansi/a3-surgery; frozen recipe --target=xtensa --cpu=esp32s3 --size-level=3). Split literal pool: TEXT literal_size=0 + the xuansi.literal CUSTOM section — fw 0.3.0+ classifies it SURGERY and places the code in PSRAM exec (no internal-SRAM budget gate); older fw honestly refuses (the pool section predates RELOCATION by construction). The recarved lane's deliverable; the CI parity leg rebuilds it from the toolchain-v3 release wamrc and hard-compares the hash (single-source lock)."
     }
   },
   "fw_compat": {

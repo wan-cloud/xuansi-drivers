@@ -1,16 +1,16 @@
-<!-- doc.md — the per-module, per-version doc face (B15 W2-T3). tools/
+<!-- doc.md — the per-module, per-version doc face. tools/
      extract_doc.py machine-reads the "Ops" table and the "Measured" list
      into <name>.meta.json's doc/release fields; CI regenerates and diffs
      (parity lock — edit here, never in the meta). -->
 
-# trigpat — the T1 trigger-module reference (bit-pattern window matcher)
+# trigpat — the trigger-module reference (bit-pattern window matcher)
 
 kind: trigger
 release: production
-version: 1.0.0
+version: 1.0.1
 abi: 2
 
-The first `trigger` module (LA wave D, ABI 2): the agent recipe starting
+The first `trigger` module (ABI 2): the agent recipe starting
 point for `la.sample_arm`/`la.edge_arm` with `trig.kind="module"`. The
 engine calls `trigger_scan` at a bounded cadence; the module pulls one
 run-length window via `la_window_get` and answers fire / no-fire. This

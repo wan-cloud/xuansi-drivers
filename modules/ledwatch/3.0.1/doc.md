@@ -1,4 +1,4 @@
-<!-- doc.md — the per-module, per-version doc face (B15 W2-T3). tools/
+<!-- doc.md — the per-module, per-version doc face. tools/
      extract_doc.py machine-reads the "Ops" table and the "Measured" list
      into <name>.meta.json's doc/release fields; CI regenerates and diffs
      (parity lock — edit here, never in the meta). -->
@@ -7,7 +7,7 @@
 
 kind: algorithm
 release: production
-version: 3.0.0
+version: 3.0.1
 abi: 1
 
 Turns QVGA RGB565 camera frames into LED on/off regions — the
@@ -40,8 +40,8 @@ created by lit pixels whose left/up neighbours are dark (a
 4-independent set, at most w·h/2 = 38,400 < 65,535) — the
 checkerboard vector pins the worst case.
 
-Behavior is byte-identical through every version; 3.0.0 is the B15
-recarve (the old abi=1/abi=2 numbers retired with fw 0.5.0): the
+Behavior is byte-identical through every version; the 3.x line is the
+ABI-1 recarve (the old abi=1/abi=2 numbers retired with fw 0.5.0): the
 declaration returns to 1 and the memory face freezes initial == max.
 The 2.0.0-era import face (the cam family; `cam_frame_get` carries
 geometry with the frame, the retired `camera_*` names gone) is exactly
@@ -56,4 +56,4 @@ the recarved UNIFIED table — unchanged. Needs fw >= 0.5.0
 - `aot_text_bytes` — 11520 — surgery TEXT (PSRAM exec); board-verified info() trio on the pre-recarve twin (same sizes)
 - `aot_pool_bytes` — 244 — xuansi.literal split pool (same sizes as the pre-recarve twin)
 - `max_memory_bytes` — 720896 — the recarved ABI 1 freeze (initial == max; the 2.0.0 artifact carried the pre-recarve 1MB max and is refused by the fw 0.5.0 gate)
-- `coload_note` — the 2026-11-09 board measured gc2145 + jpge + ledwatch + st7789 co-resident in the 2MB pool (pre-admission-era bookkeeping); under the B15 admission account that four-way set sums to 2,162,688B > the 2,097,152B budget and is honestly refused with the arithmetic — three-way sets fit (e.g. gc2145 + jpge + ledwatch = 1,900,544B)
+- `coload_note` — the 2026-11-09 board measured gc2145 + jpge + ledwatch + st7789 co-resident in the 2MB pool (pre-admission-era bookkeeping); under the admission account that four-way set sums to 2,162,688B > the 2,097,152B budget and is honestly refused with the arithmetic — three-way sets fit (e.g. gc2145 + jpge + ledwatch = 1,900,544B)

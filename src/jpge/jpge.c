@@ -1,5 +1,5 @@
 /*
- * jpge.c — wasm JPEG codec module (kind=codec; jpge@2.0.0, the
+ * jpge.c — wasm JPEG codec module (kind=codec; jpge@2.0.1, the
  * recarved ABI 1).
  *
  * The formal successor of the calibration artifact (0.1.0 —

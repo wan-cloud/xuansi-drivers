@@ -2,7 +2,7 @@
   "name": "trigpat",
   "kind": "trigger",
   "release": "production",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "abi": 2,
   "src_commit": "9d89b450d1235964dc85cc4b5602de412ec74f0b",
   "src": "src/trigpat/trigpat.c",
@@ -25,7 +25,7 @@
     {
       "fn": "trigger_scan",
       "signature": "() -> i32",
-      "desc": "the T1 callback: pull one run-length window via la_window_get and answer fire(1)/no-fire(0); pure function of window + config (determinism contract); sample domain only"
+      "desc": "the capture callback: pull one run-length window via la_window_get and answer fire(1)/no-fire(0); pure function of window + config (determinism contract); sample domain only"
     }
   ],
   "doc": {
@@ -72,5 +72,5 @@
       }
     }
   },
-  "doc_note": "the trigger-module reference — la.sample_arm/la.edge_arm trig.kind=\"module\" recipe starting point (LA wave D)"
+  "doc_note": "the trigger-module reference — la.sample_arm/la.edge_arm trig.kind=\"module\" recipe starting point"
 }
