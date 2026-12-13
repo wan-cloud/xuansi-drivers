@@ -60,7 +60,6 @@ def main() -> int:
         base = f["url"].rsplit("/", 1)[-1]
         return f"modules/{mod['name']}/{mod['version']}/{base}"
 
-    seen = set()
     for mod in index.get("modules", []):
         for f in mod.get("files", []):
             rel = fpath(mod, f)
@@ -94,7 +93,6 @@ def main() -> int:
                 print(f"     index says sha256={f['sha256']} bytes={f['bytes']}",
                       file=sys.stderr)
                 fails += 1
-            seen.add(rel)
 
         # v2 doc pin: doc_url/doc_sha256/doc_bytes pin the release
         # doc.md; the committed modules/<n>/<v>/doc.md must carry the
@@ -111,9 +109,13 @@ def main() -> int:
                 h = sha256(doc_path)
                 ok = (h == mod.get("doc_sha256")
                       and doc_path.stat().st_size == mod.get("doc_bytes"))
-                print(f"{'OK  ' if ok else 'DIFF'} doc  {doc_rel}: {h} "
-                      f"({doc_path.stat().st_size}B)")
-                if not ok:
+                if ok:
+                    print(f"OK   doc  {doc_rel}: {h} "
+                          f"({doc_path.stat().st_size}B)")
+                else:
+                    print(f"FAIL doc  {doc_rel}: committed doc.md differs "
+                          f"from the index pin (sha256 {h}, "
+                          f"{doc_path.stat().st_size}B)", file=sys.stderr)
                     print(f"     index says doc_sha256="
                           f"{mod.get('doc_sha256')} doc_bytes="
                           f"{mod.get('doc_bytes')}", file=sys.stderr)
