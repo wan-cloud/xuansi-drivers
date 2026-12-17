@@ -95,7 +95,7 @@ The value domain carries float64 (binary64; integers exact to
 |v| ≤ 2^53; NaN/±Inf honestly refused).
 
 The full machine-readable reference — host table, call convention,
-value domain, lifecycle, error faces, the eight Lua boundary
+value domain, lifecycle, error faces, the nine Lua boundary
 conditions, the bench.* signature table, the caps key table — is
 generated single-source into [`abi-reference.json`](abi-reference.json)
 (+ [`abi-reference.md`](abi-reference.md), human rendering) by

@@ -8,7 +8,7 @@ Single-source generation, no hand-written drift:
         C prototypes, per-symbol comments)
         +
   sidecar.json  (the CURATED source: semantics, call convention,
-        value domain, lifecycle, error faces, the eight Lua boundary
+        value domain, lifecycle, error faces, the nine Lua boundary
         conditions, bench.* signatures, the caps key table)
         ||
         gen.py
@@ -107,11 +107,11 @@ def sha256_text(s: str) -> str:
 
 def build(header_text: str, sidecar: dict):
     symbols = parse_header(header_text)
-    # the "eight Lua boundary conditions" claim (the ABI contract) is a
-    # count this reference repeats — hold it mechanically so a ninth
+    # the "nine Lua boundary conditions" claim (the ABI contract) is a
+    # count this reference repeats — hold it mechanically so a tenth
     # rule or a lost one cannot slip through as a silent doc drift.
-    if len(sidecar["lua_boundaries"]) != 8:
-        raise SystemExit(f"sidecar.lua_boundaries: expected the EIGHT "
+    if len(sidecar["lua_boundaries"]) != 9:
+        raise SystemExit(f"sidecar.lua_boundaries: expected the NINE "
                          f"boundary conditions, got "
                          f"{len(sidecar['lua_boundaries'])}")
     retired_names = {k: v for k, v in sidecar["retired_symbols"].items()
@@ -251,7 +251,7 @@ def render_md(ref: dict) -> str:
 
     L.append("## lua_boundaries")
     L.append("")
-    L.append("The eight boundary conditions that are learned by refusal "
+    L.append("The nine boundary conditions that are learned by refusal "
              "unless written down in the ABI contract:")
     L.append("")
     L.append("| # | rule | detail |")

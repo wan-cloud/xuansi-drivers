@@ -92,6 +92,11 @@
       "id": 8,
       "rule": "unload does not release claims",
       "detail": "bench.wasm.unload destroys the instance but no pin/bus claims (owner=wasm, loader session) and no DVP stream. Claims release on session_reset (which ALSO unloads the session's instances — the cleanup ritual is unload -> release pins -> session_reset)."
+    },
+    {
+      "id": 9,
+      "rule": "native-dominated loops outrun the budget hook; the VM watchdog reboots",
+      "detail": "the budget hook samples every 200k Lua VM instructions, so a loop whose wall time is dominated by native calls (timing loops on `bench.millis()`/`os.clock()`, per-iteration bus primitives) runs past its budget with nothing soft-killing it — the VM-task watchdog (~5s) is the backstop and reboots the board; at the host seat that looks like the board dropping offline. `budget_ms` does not lift this wall. Sanctioned waits: `bench.events.next(timeout_ms)` (sliced ≤100ms with watchdog feeding — nil on timeout, early on an event), resident `bench.timer_ms`, `submit` for long work; long capture windows = multiple short eval segments (chip-side state persists across evals). There is deliberately no Lua sleep/delay primitive."
     }
   ],
   "bench_signatures": {

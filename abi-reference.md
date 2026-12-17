@@ -81,7 +81,7 @@ Retired (kept compilable for historical modules; a binary importing them is refu
 
 ## lua_boundaries
 
-The eight boundary conditions that are learned by refusal unless written down in the ABI contract:
+The nine boundary conditions that are learned by refusal unless written down in the ABI contract:
 
 | # | rule | detail |
 |---|------|--------|
@@ -93,6 +93,7 @@ The eight boundary conditions that are learned by refusal unless written down in
 | 6 | script lifecycle reaches the events face | script started/finished/killed events (source=script) reach the events face; killed carries the cause (budget/error/stop). A budget-killed script's verdict rides the event, not the eval reply. |
 | 7 | synchronous ops stand silent; slices keep the box alive | a synchronous op is silent on its connection for its whole run; internal waits are sliced <= 100ms with watchdog feeding. Hard walls: the conn-task watchdog (5s) and budget.set (0..4000). Long work belongs on submit (async, job events carry the result). |
 | 8 | unload does not release claims | bench.wasm.unload destroys the instance but no pin/bus claims (owner=wasm, loader session) and no DVP stream. Claims release on session_reset (which ALSO unloads the session's instances — the cleanup ritual is unload -> release pins -> session_reset). |
+| 9 | native-dominated loops outrun the budget hook; the VM watchdog reboots | the budget hook samples every 200k Lua VM instructions, so a loop whose wall time is dominated by native calls (timing loops on `bench.millis()`/`os.clock()`, per-iteration bus primitives) runs past its budget with nothing soft-killing it — the VM-task watchdog (~5s) is the backstop and reboots the board; at the host seat that looks like the board dropping offline. `budget_ms` does not lift this wall. Sanctioned waits: `bench.events.next(timeout_ms)` (sliced ≤100ms with watchdog feeding — nil on timeout, early on an event), resident `bench.timer_ms`, `submit` for long work; long capture windows = multiple short eval segments (chip-side state persists across evals). There is deliberately no Lua sleep/delay primitive. |
 
 ## bench_signatures
 
